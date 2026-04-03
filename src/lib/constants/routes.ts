@@ -5,6 +5,8 @@ export const APP_ROUTES = {
   home: "/",
   login: "/login",
   unauthorized: "/unauthorized",
+  instituteAdminRoot: "/institute-admin",
+  instituteAdminBatches: "/institute-admin/batches",
   adminDashboard: "/dashboard",
   teachers: "/teachers",
   students: "/students",
@@ -19,7 +21,12 @@ export const SIDEBAR_NAV_ITEMS: NavItem[] = [
   { label: "Teachers", href: APP_ROUTES.teachers, roles: ["INSTITUTE_ADMIN"] },
   { label: "Students", href: APP_ROUTES.students, roles: ["INSTITUTE_ADMIN"] },
   { label: "Courses", href: APP_ROUTES.courses, roles: ["INSTITUTE_ADMIN"] },
-  { label: "Batches", href: APP_ROUTES.batches, roles: ["INSTITUTE_ADMIN"] },
+  {
+    label: "Batches",
+    href: APP_ROUTES.batches,
+    matchStartsWith: [APP_ROUTES.batches, APP_ROUTES.instituteAdminBatches],
+    roles: ["INSTITUTE_ADMIN"],
+  },
   { label: "My Dashboard", href: APP_ROUTES.teacherDashboard, roles: ["TEACHER"] },
   { label: "My Dashboard", href: APP_ROUTES.studentDashboard, roles: ["STUDENT"] },
 ];
@@ -38,6 +45,10 @@ export function getDefaultRouteForRole(role?: UserRole | null) {
 }
 
 export const ROLE_ROUTE_ACCESS: Array<{ prefix: string; roles: UserRole[] }> = [
+  {
+    prefix: APP_ROUTES.instituteAdminRoot,
+    roles: ["INSTITUTE_ADMIN"],
+  },
   {
     prefix: APP_ROUTES.adminDashboard,
     roles: ["INSTITUTE_ADMIN"],

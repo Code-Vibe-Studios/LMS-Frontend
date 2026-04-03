@@ -41,7 +41,12 @@ export function Sidebar({ role }: { role: UserRole }) {
 
       <nav className="mt-6 space-y-2">
         {navItems.map((item) => {
-          const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
+          const matchPrefixes = Array.isArray(item.matchStartsWith)
+            ? item.matchStartsWith
+            : item.matchStartsWith
+              ? [item.matchStartsWith]
+              : [item.href];
+          const isActive = matchPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
           const Icon = navIcons[item.label as keyof typeof navIcons] ?? School;
 
           return (

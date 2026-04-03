@@ -13,6 +13,7 @@ interface MultiSelectChecklistProps {
   onChange: (value: string[]) => void;
   disabled?: boolean;
   helperText?: string;
+  error?: string;
 }
 
 export function MultiSelectChecklist({
@@ -22,6 +23,7 @@ export function MultiSelectChecklist({
   onChange,
   disabled,
   helperText,
+  error,
 }: MultiSelectChecklistProps) {
   const [search, setSearch] = useState("");
   const deferredSearch = useDeferredValue(search);
@@ -64,16 +66,21 @@ export function MultiSelectChecklist({
         {filteredOptions.length > 0 ? (
           filteredOptions.map((option) => {
             const checked = value.includes(option.value);
+            const optionDisabled = disabled || option.disabled;
 
             return (
               <label
-                className="flex cursor-pointer items-start gap-3 rounded-2xl border border-transparent bg-white/80 px-3 py-3 transition hover:border-ocean-100 hover:bg-ocean-50/40"
+                className={`flex items-start gap-3 rounded-2xl border border-transparent bg-white/80 px-3 py-3 transition ${
+                  optionDisabled
+                    ? "cursor-not-allowed opacity-60"
+                    : "cursor-pointer hover:border-ocean-100 hover:bg-ocean-50/40"
+                }`}
                 key={option.value}
               >
                 <input
                   checked={checked}
                   className="mt-1 size-4 rounded border-ink-300 text-ocean-600"
-                  disabled={disabled}
+                  disabled={optionDisabled}
                   type="checkbox"
                   onChange={() => toggleValue(option.value)}
                 />
@@ -88,6 +95,7 @@ export function MultiSelectChecklist({
           <p className="rounded-2xl bg-white/70 px-4 py-5 text-sm text-ink-400">No matches found.</p>
         )}
       </div>
+      {error ? <p className="text-sm text-danger-500">{error}</p> : null}
     </div>
   );
 }

@@ -19,7 +19,9 @@ export const API_ENDPOINTS = {
   },
   batches: {
     root: "/api/v1/institute-admin/batches",
-    assignTeachers: (id: number) => `/api/v1/institute-admin/batches/${id}/assign-teachers`,
-    assignStudents: (id: number) => `/api/v1/institute-admin/batches/${id}/assign-students`,
+    teachers: (id: number) => `/api/v1/institute-admin/batches/${id}/teachers`,
+    teacher: (batchId: number, teacherId: number) => `/api/v1/institute-admin/batches/${batchId}/teachers/${teacherId}`,
+    students: (id: number) => `/api/v1/institute-admin/batches/${id}/students`,
+    student: (batchId: number, studentId: number) => `/api/v1/institute-admin/batches/${batchId}/students/${studentId}`,
   },
 } as const;

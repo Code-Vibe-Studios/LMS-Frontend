@@ -14,6 +14,8 @@ export function useStudentsQuery() {
   });
 }
 
+export const useStudents = useStudentsQuery;
+
 export function useStudentOptionsQuery() {
   return useQuery({
     queryKey: queryKeys.studentOptions,

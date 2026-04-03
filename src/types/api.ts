@@ -23,8 +23,10 @@ export interface ApiErrorPayload {
   errors?: Record<string, string>;
 }
 
-export interface ApiEnvelope<T> {
+export interface ApiResponse<T> {
   success: boolean;
   message: string;
   data: T;
 }
+
+export interface ApiEnvelope<T> extends ApiResponse<T> {}
