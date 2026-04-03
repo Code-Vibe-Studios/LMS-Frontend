@@ -1,0 +1,77 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Avenir Next", "Segoe UI", sans-serif;
+  --font-display: "Iowan Old Style", "Palatino Linotype", serif;
+  --color-ocean-50: #f5f9fc;
+  --color-ocean-100: #eaf3fb;
+  --color-ocean-200: #d6e6f4;
+  --color-ocean-500: #2b6c8f;
+  --color-ocean-600: #1f5773;
+  --color-sand-50: #f9f6f0;
+  --color-sand-100: #efe7d6;
+  --color-sand-200: #dccfb2;
+  --color-ink-50: #f7f8fb;
+  --color-ink-100: #e8ebf2;
+  --color-ink-200: #d3d9e6;
+  --color-ink-400: #72819c;
+  --color-ink-500: #55637b;
+  --color-ink-700: #243146;
+  --color-ink-900: #111827;
+  --color-success-500: #178c55;
+  --color-success-50: #edf8f2;
+  --color-danger-500: #c84d4d;
+  --color-danger-50: #fff2f2;
+  --shadow-panel: 0 18px 42px rgba(17, 24, 39, 0.08);
+}
+
+:root {
+  color: var(--color-ink-900);
+  background: linear-gradient(180deg, #f6f3ec 0%, #f9fbfd 42%, #eef4f8 100%);
+}
+
+* {
+  box-sizing: border-box;
+  border-color: rgba(85, 99, 123, 0.14);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--color-ink-900);
+  background:
+    radial-gradient(circle at top left, rgba(239, 231, 214, 0.8), transparent 26%),
+    radial-gradient(circle at top right, rgba(214, 230, 244, 0.65), transparent 34%),
+    linear-gradient(180deg, #f6f3ec 0%, #f9fbfd 42%, #eef4f8 100%);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+::selection {
+  background: rgba(43, 108, 143, 0.2);
+}
+
+.surface-card {
+  backdrop-filter: blur(14px);
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: var(--shadow-panel);
+}
+
+.surface-muted {
+  background: rgba(255, 255, 255, 0.62);
+}
