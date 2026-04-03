@@ -1,20 +1,20 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 
-import { Providers } from "@/app/providers";
-import { env } from "@/lib/env";
+import { AppProviders } from "@/components/providers/app-providers";
 
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: `${env.appName} | Phase 1`,
-  description: "Enterprise-grade multi-institute LMS administration portal frontend.",
+  title: "LMS Control Center",
+  description: "Multi-tenant LMS frontend for institute admins, teachers, and students.",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body className="antialiased">
-        <Providers>{children}</Providers>
+      <body>
+        <AppProviders>{children}</AppProviders>
       </body>
     </html>
   );

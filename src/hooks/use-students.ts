@@ -1,0 +1,38 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+
+import { getApiErrorMessage } from "@/lib/api/client";
+import { queryKeys } from "@/lib/api/query-keys";
+import { studentsService } from "@/lib/api/services";
+
+export function useStudentsQuery() {
+  return useQuery({
+    queryKey: queryKeys.students,
+    queryFn: studentsService.list,
+  });
+}
+
+export function useStudentOptionsQuery() {
+  return useQuery({
+    queryKey: queryKeys.studentOptions,
+    queryFn: studentsService.listOptions,
+  });
+}
+
+export function useCreateStudentMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: studentsService.create,
+    onSuccess: () => {
+      toast.success("Student created successfully.");
+      queryClient.invalidateQueries({ queryKey: queryKeys.students });
+      queryClient.invalidateQueries({ queryKey: queryKeys.studentOptions });
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, "Unable to create student."));
+    },
+  });
+}

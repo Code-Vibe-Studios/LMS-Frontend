@@ -1,60 +1,52 @@
-import * as React from "react";
-import { Slot } from "@radix-ui/react-slot";
-import { cva, type VariantProps } from "class-variance-authority";
+"use client";
+
+import { LoaderCircle } from "lucide-react";
+import type { ButtonHTMLAttributes } from "react";
 
 import { cn } from "@/lib/utils/cn";
 
-const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-xl text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50",
-  {
-    variants: {
-      variant: {
-        default: "bg-primary text-primary-foreground shadow-sm hover:opacity-90",
-        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        outline: "border border-border bg-card text-card-foreground hover:bg-muted",
-        ghost: "text-muted-foreground hover:bg-muted hover:text-foreground",
-        destructive: "bg-destructive text-destructive-foreground hover:opacity-90",
-      },
-      size: {
-        sm: "h-9 px-3.5",
-        default: "h-11 px-4.5",
-        lg: "h-12 px-6",
-        icon: "size-10",
-      },
-      fullWidth: {
-        true: "w-full",
-        false: "",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
-      size: "default",
-      fullWidth: false,
-    },
-  },
-);
+const variantStyles = {
+  primary: "bg-ink-900 text-white hover:bg-ink-700 disabled:bg-ink-200 disabled:text-ink-400",
+  secondary: "bg-ocean-100 text-ocean-600 hover:bg-ocean-200 disabled:bg-ink-100 disabled:text-ink-400",
+  outline: "border border-ink-200 bg-white text-ink-700 hover:border-ocean-200 hover:text-ocean-600 disabled:bg-white disabled:text-ink-400",
+  ghost: "bg-transparent text-ink-600 hover:bg-white/80 hover:text-ink-900 disabled:text-ink-400",
+  danger: "bg-danger-500 text-white hover:bg-red-700 disabled:bg-danger-50 disabled:text-danger-500",
+} as const;
 
-export interface ButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof buttonVariants> {
-  asChild?: boolean;
+const sizeStyles = {
+  sm: "h-10 px-4 text-sm",
+  md: "h-11 px-5 text-sm",
+  lg: "h-12 px-6 text-base",
+} as const;
+
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: keyof typeof variantStyles;
+  size?: keyof typeof sizeStyles;
+  isLoading?: boolean;
 }
 
-const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, fullWidth, asChild = false, type = "button", ...props }, ref) => {
-    const Comp = asChild ? Slot : "button";
-
-    return (
-      <Comp
-        className={cn(buttonVariants({ variant, size, fullWidth, className }))}
-        ref={ref}
-        type={type}
-        {...props}
-      />
-    );
-  },
-);
-
-Button.displayName = "Button";
-
-export { Button, buttonVariants };
+export function Button({
+  className,
+  children,
+  variant = "primary",
+  size = "md",
+  isLoading = false,
+  disabled,
+  ...props
+}: ButtonProps) {
+  return (
+    <button
+      className={cn(
+        "inline-flex items-center justify-center gap-2 rounded-full font-semibold transition disabled:cursor-not-allowed",
+        variantStyles[variant],
+        sizeStyles[size],
+        className,
+      )}
+      disabled={disabled || isLoading}
+      {...props}
+    >
+      {isLoading ? <LoaderCircle className="size-4 animate-spin" /> : null}
+      {children}
+    </button>
+  );
+}

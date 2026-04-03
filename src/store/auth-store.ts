@@ -1,85 +1,46 @@
 "use client";
 
 import { create } from "zustand";
+import { persist, createJSONStorage } from "zustand/middleware";
 
-import { clearAuthArtifacts, getStoredAuthSession, setStoredAuthSession, syncAuthCookies } from "@/lib/auth/storage";
-import type { AuthSession, UserProfile } from "@/types/auth";
+import { clearSessionCookies, setSessionCookies } from "@/lib/auth/cookies";
+import type { AuthUser } from "@/types/auth";
 
 interface AuthState {
-  accessToken: string | null;
-  tokenType: string | null;
-  user: UserProfile | null;
-  isAuthenticated: boolean;
+  token: string | null;
+  user: AuthUser | null;
   hasHydrated: boolean;
-  login: (session: AuthSession) => void;
-  logout: () => void;
-  hydrateSession: () => void;
-  setUser: (user: UserProfile) => void;
+  setSession: (token: string, user: AuthUser) => void;
+  clearSession: () => void;
+  setHydrated: (value: boolean) => void;
 }
 
-const clearState = {
-  accessToken: null,
-  tokenType: null,
-  user: null,
-  isAuthenticated: false,
-};
-
-export const useAuthStore = create<AuthState>((set) => ({
-  ...clearState,
-  hasHydrated: false,
-  login: (session) => {
-    setStoredAuthSession(session);
-    syncAuthCookies(session);
-    set({
-      accessToken: session.accessToken,
-      tokenType: session.tokenType,
-      user: session.user,
-      isAuthenticated: true,
-    });
-  },
-  logout: () => {
-    clearAuthArtifacts();
-    set(clearState);
-  },
-  hydrateSession: () => {
-    const session = getStoredAuthSession();
-
-    if (session?.accessToken) {
-      syncAuthCookies(session);
-      set({
-        accessToken: session.accessToken,
-        tokenType: session.tokenType,
-        user: session.user,
-        isAuthenticated: true,
-        hasHydrated: true,
-      });
-      return;
-    }
-
-    clearAuthArtifacts();
-    set({
-      ...clearState,
-      hasHydrated: true,
-    });
-  },
-  setUser: (user) =>
-    set((state) => {
-      if (!state.accessToken || !state.tokenType) {
-        return state;
-      }
-
-      const session: AuthSession = {
-        accessToken: state.accessToken,
-        tokenType: state.tokenType,
-        user,
-      };
-
-      setStoredAuthSession(session);
-      syncAuthCookies(session);
-
-      return {
-        user,
-        isAuthenticated: true,
-      };
+export const useAuthStore = create<AuthState>()(
+  persist(
+    (set) => ({
+      token: null,
+      user: null,
+      hasHydrated: false,
+      setSession: (token, user) => {
+        setSessionCookies(token, user.role);
+        set({ token, user });
+      },
+      clearSession: () => {
+        clearSessionCookies();
+        set({ token: null, user: null });
+      },
+      setHydrated: (value) => set({ hasHydrated: value }),
     }),
-}));
+    {
+      name: "lms-auth-store",
+      storage: createJSONStorage(() => localStorage),
+      partialize: (state) => ({
+        token: state.token,
+        user: state.user,
+      }),
+      onRehydrateStorage: () => (state) => {
+        state?.setHydrated(true);
+      },
+    },
+  ),
+);

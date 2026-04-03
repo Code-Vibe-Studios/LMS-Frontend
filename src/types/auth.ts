@@ -1,15 +1,11 @@
-import type { EntityStatus, UserRole } from "@/types/common";
-import type { InstituteReference } from "@/types/institute";
+export type UserRole = "INSTITUTE_ADMIN" | "TEACHER" | "STUDENT";
 
-export interface UserProfile {
+export interface AuthUser {
   id: number;
-  firstName: string;
-  lastName: string;
+  fullName: string;
   email: string;
-  phone: string;
   role: UserRole;
-  status: EntityStatus;
-  institute?: InstituteReference | null;
+  instituteName?: string | null;
 }
 
 export interface LoginPayload {
@@ -17,18 +13,7 @@ export interface LoginPayload {
   password: string;
 }
 
-export interface LoginResponseData {
+export interface LoginResponse {
   accessToken: string;
-  tokenType: string;
-  user: UserProfile;
-}
-
-export interface AuthMeResponseData {
-  user: UserProfile;
-}
-
-export interface AuthSession {
-  accessToken: string;
-  tokenType: string;
-  user: UserProfile;
+  user: AuthUser;
 }

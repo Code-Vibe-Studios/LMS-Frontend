@@ -1,29 +1,22 @@
 import Link from "next/link";
-import { Compass } from "lucide-react";
 
-import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { cn } from "@/lib/utils/cn";
+import { APP_ROUTES } from "@/lib/constants/routes";
 
-export default function NotFoundPage() {
+export default function NotFound() {
   return (
-    <main className="flex min-h-screen items-center justify-center px-6 py-16">
-      <Card className="w-full max-w-lg">
-        <CardContent className="flex flex-col items-center gap-4 px-8 py-12 text-center">
-          <div className="rounded-full bg-secondary p-3 text-primary">
-            <Compass className="size-6" />
-          </div>
-          <div className="space-y-2">
-            <h1 className="text-2xl font-semibold tracking-tight">Page not found</h1>
-            <p className="text-sm text-muted-foreground">
-              The requested page could not be found in this portal.
-            </p>
-          </div>
-          <Link className={cn(buttonVariants())} href="/login">
-            Go to login
-          </Link>
-        </CardContent>
-      </Card>
+    <main className="flex min-h-screen items-center justify-center px-6">
+      <div className="surface-card max-w-lg rounded-3xl border border-white/60 px-8 py-10">
+        <p className="font-display text-3xl text-ink-900">Page not found</p>
+        <p className="mt-3 text-sm leading-6 text-ink-500">
+          The destination you asked for does not exist in this workspace.
+        </p>
+        <Link
+          className="mt-6 inline-flex rounded-full bg-ink-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-ink-700"
+          href={APP_ROUTES.home}
+        >
+          Return home
+        </Link>
+      </div>
     </main>
   );
 }

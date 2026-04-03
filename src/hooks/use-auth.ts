@@ -1,21 +1,11 @@
 "use client";
 
-import { useShallow } from "zustand/react/shallow";
+import { useMutation } from "@tanstack/react-query";
 
-import { useAuthStore } from "@/store/auth-store";
+import { authService } from "@/lib/api/services";
 
-export function useAuthSession() {
-  return useAuthStore(
-    useShallow((state) => ({
-      accessToken: state.accessToken,
-      tokenType: state.tokenType,
-      user: state.user,
-      isAuthenticated: state.isAuthenticated,
-      hasHydrated: state.hasHydrated,
-    })),
-  );
-}
-
-export function useCurrentUser() {
-  return useAuthStore((state) => state.user);
+export function useLoginMutation() {
+  return useMutation({
+    mutationFn: authService.login,
+  });
 }

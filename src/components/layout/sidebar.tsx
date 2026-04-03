@@ -1,0 +1,85 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { BookCopy, GraduationCap, LogOut, School, Users } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { SIDEBAR_NAV_ITEMS, APP_ROUTES } from "@/lib/constants/routes";
+import { cn } from "@/lib/utils/cn";
+import { useAuthStore } from "@/store/auth-store";
+import type { UserRole } from "@/types/auth";
+
+const navIcons = {
+  Dashboard: School,
+  Teachers: Users,
+  Students: GraduationCap,
+  Courses: BookCopy,
+  Batches: School,
+  "My Dashboard": School,
+};
+
+export function Sidebar({ role }: { role: UserRole }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { user, clearSession } = useAuthStore();
+  const navItems = SIDEBAR_NAV_ITEMS.filter((item) => item.roles.includes(role));
+
+  return (
+    <aside className="surface-card w-full rounded-[32px] border border-white/60 px-5 py-6 lg:sticky lg:top-6 lg:w-72 lg:self-start">
+      <div className="rounded-[28px] bg-ink-900 px-5 py-6 text-white">
+        <p className="text-xs font-semibold uppercase tracking-[0.24em] text-white/60">LMS Phase 2</p>
+        <h2 className="mt-3 font-display text-3xl leading-tight">Institute Control Center</h2>
+        <p className="mt-3 text-sm leading-6 text-white/70">
+          {role === "INSTITUTE_ADMIN"
+            ? "Manage teaching operations, catalog, and cohorts from one place."
+            : role === "TEACHER"
+              ? "Track your assigned batches and teaching load."
+              : "Keep a clear view of the courses and batches assigned to you."}
+        </p>
+      </div>
+
+      <nav className="mt-6 space-y-2">
+        {navItems.map((item) => {
+          const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
+          const Icon = navIcons[item.label as keyof typeof navIcons] ?? School;
+
+          return (
+            <Link
+              className={cn(
+                "flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium transition",
+                isActive
+                  ? "bg-ocean-100 text-ocean-600"
+                  : "text-ink-500 hover:bg-white/70 hover:text-ink-900",
+              )}
+              href={item.href}
+              key={item.href}
+            >
+              <Icon className="size-4" />
+              {item.label}
+            </Link>
+          );
+        })}
+      </nav>
+
+      <div className="mt-8 rounded-[24px] border border-ink-100 bg-white/70 px-4 py-4">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">Signed in</p>
+        <p className="mt-2 text-sm font-semibold text-ink-900">{user?.fullName}</p>
+        <p className="mt-1 text-xs text-ink-400">{user?.email}</p>
+        <Button
+          className="mt-4 w-full"
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            clearSession();
+            router.replace(APP_ROUTES.login);
+          }}
+          type="button"
+        >
+          <LogOut className="size-4" />
+          Sign out
+        </Button>
+      </div>
+    </aside>
+  );
+}
