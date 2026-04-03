@@ -2,12 +2,12 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useDeferredValue, useEffect, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { z } from "zod";
 
+import { BatchActionsDropdown } from "@/components/batches/batch-actions-dropdown";
 import { DataTable } from "@/components/data-table/data-table";
 import { FormField } from "@/components/forms/form-field";
-import { MultiSelectChecklist } from "@/components/forms/multi-select-checklist";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { InlineError } from "@/components/ui/inline-error";
@@ -20,11 +20,8 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { batchFormSchema } from "@/features/admin/schemas";
 import { useBatchesQuery, useCreateBatchMutation } from "@/hooks/use-batches";
 import { useCourseOptionsQuery } from "@/hooks/use-courses";
-import { useStudentOptionsQuery } from "@/hooks/use-students";
-import { useTeacherOptionsQuery } from "@/hooks/use-teachers";
 import { buildClientPagination } from "@/lib/api/helpers";
 import { formatDate } from "@/lib/utils/format";
-import type { BatchFormValues } from "@/types/forms";
 
 type BatchFormInput = z.input<typeof batchFormSchema>;
 type BatchFormOutput = z.output<typeof batchFormSchema>;
@@ -35,8 +32,6 @@ const defaultValues: BatchFormInput = {
   startDate: "",
   endDate: "",
   status: "ACTIVE",
-  teacherIds: [],
-  studentIds: [],
 };
 
 export function BatchesPage() {
@@ -52,8 +47,6 @@ export function BatchesPage() {
   const batchesQuery = useBatchesQuery();
   const createBatchMutation = useCreateBatchMutation();
   const courseOptionsQuery = useCourseOptionsQuery();
-  const teacherOptionsQuery = useTeacherOptionsQuery();
-  const studentOptionsQuery = useStudentOptionsQuery();
   const allBatches = batchesQuery.data ?? [];
   const filteredBatches = allBatches.filter((batch) => {
     const matchesSearch = `${batch.name} ${batch.course.title} ${batch.course.category}`
@@ -81,7 +74,7 @@ export function BatchesPage() {
       <PageHeader
         eyebrow="Operations"
         title="Batch management"
-        description="Create delivery cohorts, then assign teachers and students through the contract-backed batch flows."
+        description="Launch new cohorts, then manage teacher and student membership later from each batch's dedicated management workspace."
       />
 
       <section className="grid gap-6 xl:grid-cols-[minmax(0,1.55fr)_440px]">
@@ -135,8 +128,14 @@ export function BatchesPage() {
                   <StatusPill label={batch.status} tone={batch.status === "ACTIVE" ? "success" : "neutral"} />
                 ),
               },
+              {
+                key: "actions",
+                header: "Actions",
+                className: "flex justify-end",
+                cell: (batch) => <BatchActionsDropdown batchId={batch.id} />,
+              },
             ]}
-            description="Cohorts with linked faculty and learner assignments."
+            description="Cohorts with separate post-creation membership management for teachers and students."
             emptyDescription="Create your first batch to begin assigning people into delivery groups."
             emptyTitle="No batches found"
             isLoading={batchesQuery.isLoading}
@@ -156,7 +155,7 @@ export function BatchesPage() {
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ocean-600">Create batch</p>
           <h2 className="mt-3 font-display text-3xl text-ink-900">Launch a new cohort</h2>
           <p className="mt-2 text-sm leading-6 text-ink-500">
-            Create the batch first, then let the frontend assign teachers and students through the follow-up endpoints.
+            Create the batch first. Teachers and students can be added later from the batch management page once the cohort is live.
           </p>
 
           <form className="mt-6 space-y-4" onSubmit={onSubmit}>
@@ -187,34 +186,6 @@ export function BatchesPage() {
                 <option value="INACTIVE">Inactive</option>
               </Select>
             </FormField>
-
-            <Controller
-              control={form.control}
-              name="teacherIds"
-              render={({ field }) => (
-                <MultiSelectChecklist
-                  helperText="Optional at creation time. The frontend will call the assign-teachers endpoint after the batch is created."
-                  label="Teachers"
-                  options={teacherOptionsQuery.data ?? []}
-                  value={field.value ?? []}
-                  onChange={field.onChange}
-                />
-              )}
-            />
-
-            <Controller
-              control={form.control}
-              name="studentIds"
-              render={({ field }) => (
-                <MultiSelectChecklist
-                  helperText="Optional at creation time. The frontend will call the assign-students endpoint after the batch is created."
-                  label="Students"
-                  options={studentOptionsQuery.data ?? []}
-                  value={field.value ?? []}
-                  onChange={field.onChange}
-                />
-              )}
-            />
 
             <Button
               className="w-full"

@@ -1,4 +1,5 @@
 import type { UserRole } from "@/types/auth";
+import type { ApiResponse } from "@/types/api";
 
 export type EntityStatus = "ACTIVE" | "INACTIVE";
 export type CourseStatus = "DRAFT" | "PUBLISHED";
@@ -60,6 +61,35 @@ export interface Batch {
   updatedAt?: string;
 }
 
+export interface BatchTeacher {
+  id: number;
+  teacherId: number;
+  fullName: string;
+  email: string;
+  status: EntityStatus;
+}
+
+export interface BatchStudent {
+  id: number;
+  studentId: number;
+  fullName: string;
+  email: string;
+  status: EntityStatus;
+}
+
+export interface BatchMembershipMutationData {
+  batchId: number;
+  addedCount: number;
+  skippedCount: number;
+  removedCount: number;
+  addedIds: number[];
+  skippedIds: number[];
+  removedIds: number[];
+  message: string;
+}
+
+export interface BatchMembershipMutationResponse extends ApiResponse<BatchMembershipMutationData> {}
+
 export interface AdminDashboardSummary {
   metrics: SummaryMetric[];
   recentBatches: Batch[];
@@ -80,7 +110,7 @@ export interface StudentDashboardSummary {
 export interface NavItem {
   label: string;
   href: string;
-  matchStartsWith?: string;
+  matchStartsWith?: string | string[];
   roles: UserRole[];
 }
 
@@ -88,4 +118,5 @@ export interface SelectionOption {
   value: string;
   label: string;
   description?: string | null;
+  disabled?: boolean;
 }

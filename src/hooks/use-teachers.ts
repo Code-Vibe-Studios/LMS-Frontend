@@ -15,6 +15,8 @@ export function useTeachersQuery() {
   });
 }
 
+export const useTeachers = useTeachersQuery;
+
 export function useTeacherOptionsQuery() {
   return useQuery({
     queryKey: queryKeys.teacherOptions,

@@ -30,6 +30,12 @@ export interface BatchFormValues {
   startDate: string;
   endDate: string;
   status: "ACTIVE" | "INACTIVE";
-  teacherIds: string[];
-  studentIds: string[];
+}
+
+export interface AddTeachersFormValues {
+  teacherIds: number[];
+}
+
+export interface AddStudentsFormValues {
+  studentIds: number[];
 }

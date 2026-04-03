@@ -45,8 +45,6 @@ export const batchFormSchema = z
     startDate: z.string().min(1, "Start date is required."),
     endDate: z.string().min(1, "End date is required."),
     status: z.enum(["ACTIVE", "INACTIVE"]),
-    teacherIds: z.array(z.string()).default([]),
-    studentIds: z.array(z.string()).default([]),
   })
   .superRefine((value, ctx) => {
     if (value.startDate && value.endDate && value.endDate < value.startDate) {

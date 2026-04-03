@@ -4,9 +4,14 @@ import { apiClient } from "@/lib/api/client";
 import { API_ENDPOINTS } from "@/lib/api/endpoints";
 import { normalizeArrayPayload, normalizeEntity } from "@/lib/api/helpers";
 import type { LoginPayload, LoginResponse } from "@/types/auth";
+import type { ApiResponse } from "@/types/api";
 import type {
   AdminDashboardSummary,
   Batch,
+  BatchMembershipMutationData,
+  BatchMembershipMutationResponse,
+  BatchStudent,
+  BatchTeacher,
   Course,
   SelectionOption,
   Student,
@@ -14,7 +19,14 @@ import type {
   Teacher,
   TeacherDashboardSummary,
 } from "@/types/entities";
-import type { BatchFormValues, CourseFormValues, StudentFormValues, TeacherFormValues } from "@/types/forms";
+import type {
+  AddStudentsFormValues,
+  AddTeachersFormValues,
+  BatchFormValues,
+  CourseFormValues,
+  StudentFormValues,
+  TeacherFormValues,
+} from "@/types/forms";
 
 function getFullName(firstName: string, lastName: string) {
   return `${firstName} ${lastName}`.trim();
@@ -77,6 +89,51 @@ function mapBatch(payload: {
 }): Batch {
   return {
     ...payload,
+  };
+}
+
+function mapBatchTeacher(payload: {
+  id: number;
+  teacherId: number;
+  fullName: string;
+  email: string;
+  status: BatchTeacher["status"];
+}): BatchTeacher {
+  return {
+    ...payload,
+  };
+}
+
+function mapBatchStudent(payload: {
+  id: number;
+  studentId: number;
+  fullName: string;
+  email: string;
+  status: BatchStudent["status"];
+}): BatchStudent {
+  return {
+    ...payload,
+  };
+}
+
+function mapBatchMembershipMutationResponse(payload: unknown, fallbackMessage: string): BatchMembershipMutationResponse {
+  const envelope = (payload && typeof payload === "object" ? payload : {}) as Partial<ApiResponse<unknown>>;
+  const data = normalizeEntity<Partial<BatchMembershipMutationData>>(payload);
+  const message = data.message ?? envelope.message ?? fallbackMessage;
+
+  return {
+    success: envelope.success ?? true,
+    message,
+    data: {
+      batchId: Number(data.batchId ?? 0),
+      addedCount: Number(data.addedCount ?? 0),
+      skippedCount: Number(data.skippedCount ?? 0),
+      removedCount: Number(data.removedCount ?? 0),
+      addedIds: Array.isArray(data.addedIds) ? data.addedIds.map(Number) : [],
+      skippedIds: Array.isArray(data.skippedIds) ? data.skippedIds.map(Number) : [],
+      removedIds: Array.isArray(data.removedIds) ? data.removedIds.map(Number) : [],
+      message,
+    },
   };
 }
 
@@ -186,8 +243,18 @@ export const batchesService = {
     const response = await apiClient.get(API_ENDPOINTS.batches.root);
     return normalizeArrayPayload<Parameters<typeof mapBatch>[0]>(response.data).map(mapBatch);
   },
+  async detail(id: number) {
+    const batches = await batchesService.list();
+    const batch = batches.find((item) => item.id === id);
+
+    if (!batch) {
+      throw new Error("Batch not found.");
+    }
+
+    return batch;
+  },
   async create(payload: BatchFormValues) {
-    const createdResponse = await apiClient.post(API_ENDPOINTS.batches.root, {
+    const response = await apiClient.post(API_ENDPOINTS.batches.root, {
       courseId: Number(payload.courseId),
       name: payload.name,
       startDate: payload.startDate,
@@ -195,23 +262,31 @@ export const batchesService = {
       status: payload.status,
     });
 
-    let batch = mapBatch(normalizeEntity<Parameters<typeof mapBatch>[0]>(createdResponse.data));
-
-    if (payload.teacherIds.length > 0) {
-      const teacherResponse = await apiClient.post(API_ENDPOINTS.batches.assignTeachers(batch.id), {
-        teacherIds: payload.teacherIds.map(Number),
-      });
-      batch = mapBatch(normalizeEntity<Parameters<typeof mapBatch>[0]>(teacherResponse.data));
-    }
-
-    if (payload.studentIds.length > 0) {
-      const studentResponse = await apiClient.post(API_ENDPOINTS.batches.assignStudents(batch.id), {
-        studentIds: payload.studentIds.map(Number),
-      });
-      batch = mapBatch(normalizeEntity<Parameters<typeof mapBatch>[0]>(studentResponse.data));
-    }
-
-    return batch;
+    return mapBatch(normalizeEntity<Parameters<typeof mapBatch>[0]>(response.data));
+  },
+  async listTeachers(batchId: number) {
+    const response = await apiClient.get(API_ENDPOINTS.batches.teachers(batchId));
+    return normalizeArrayPayload<Parameters<typeof mapBatchTeacher>[0]>(response.data).map(mapBatchTeacher);
+  },
+  async addTeachers(batchId: number, payload: AddTeachersFormValues) {
+    const response = await apiClient.post(API_ENDPOINTS.batches.teachers(batchId), payload);
+    return mapBatchMembershipMutationResponse(response.data, "Teachers added successfully.");
+  },
+  async removeTeacher(batchId: number, teacherId: number) {
+    const response = await apiClient.delete(API_ENDPOINTS.batches.teacher(batchId, teacherId));
+    return mapBatchMembershipMutationResponse(response.data, "Teacher removed successfully.");
+  },
+  async listStudents(batchId: number) {
+    const response = await apiClient.get(API_ENDPOINTS.batches.students(batchId));
+    return normalizeArrayPayload<Parameters<typeof mapBatchStudent>[0]>(response.data).map(mapBatchStudent);
+  },
+  async addStudents(batchId: number, payload: AddStudentsFormValues) {
+    const response = await apiClient.post(API_ENDPOINTS.batches.students(batchId), payload);
+    return mapBatchMembershipMutationResponse(response.data, "Students added successfully.");
+  },
+  async removeStudent(batchId: number, studentId: number) {
+    const response = await apiClient.delete(API_ENDPOINTS.batches.student(batchId, studentId));
+    return mapBatchMembershipMutationResponse(response.data, "Student removed successfully.");
   },
 };
 
