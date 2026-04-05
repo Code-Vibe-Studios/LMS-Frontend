@@ -13,9 +13,14 @@ export interface PaginatedResponse<T> {
 export interface ListParams {
   page?: number;
   pageSize?: number;
+  size?: number;
   search?: string;
+  title?: string;
   status?: string;
   courseId?: string;
+  batchId?: string;
+  contentType?: string;
+  uploadedBy?: string | number;
 }
 
 export interface ApiErrorPayload {

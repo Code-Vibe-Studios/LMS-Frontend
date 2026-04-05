@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --no-warnings --test src/lib/api/helpers.test.ts src/features/content/utils/content-query-state.test.ts src/features/content/utils/content-file.test.ts src/features/content/schemas/content-schemas.test.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
