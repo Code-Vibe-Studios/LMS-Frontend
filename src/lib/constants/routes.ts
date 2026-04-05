@@ -13,7 +13,14 @@ export const APP_ROUTES = {
   courses: "/courses",
   batches: "/batches",
   teacherDashboard: "/teacher/dashboard",
+  teacherContent: "/teacher/content",
+  teacherContentUpload: "/teacher/content/upload",
+  teacherContentDetail: (id: number) => `/teacher/content/${id}`,
+  teacherContentEdit: (id: number) => `/teacher/content/${id}/edit`,
   studentDashboard: "/student/dashboard",
+  studentCourses: "/student/courses",
+  studentBatchContent: (batchId: number) => `/student/batches/${batchId}/content`,
+  studentContentDetail: (id: number) => `/student/content/${id}`,
 } as const;
 
 export const SIDEBAR_NAV_ITEMS: NavItem[] = [
@@ -28,7 +35,19 @@ export const SIDEBAR_NAV_ITEMS: NavItem[] = [
     roles: ["INSTITUTE_ADMIN"],
   },
   { label: "My Dashboard", href: APP_ROUTES.teacherDashboard, roles: ["TEACHER"] },
+  {
+    label: "Content",
+    href: APP_ROUTES.teacherContent,
+    matchStartsWith: [APP_ROUTES.teacherContent],
+    roles: ["TEACHER"],
+  },
   { label: "My Dashboard", href: APP_ROUTES.studentDashboard, roles: ["STUDENT"] },
+  {
+    label: "My Courses",
+    href: APP_ROUTES.studentCourses,
+    matchStartsWith: [APP_ROUTES.studentCourses, "/student/batches", "/student/content"],
+    roles: ["STUDENT"],
+  },
 ];
 
 export function getDefaultRouteForRole(role?: UserRole | null) {

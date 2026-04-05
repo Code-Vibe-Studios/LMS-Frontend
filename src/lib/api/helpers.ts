@@ -4,10 +4,37 @@ function coerceNumber(value: unknown, fallback: number) {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
 
+function readOptionalNumber(value: unknown) {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value;
+  }
+
+  if (typeof value === "string" && value.trim() && Number.isFinite(Number(value))) {
+    return Number(value);
+  }
+
+  return undefined;
+}
+
 export function buildListParams(params: ListParams = {}) {
   return Object.fromEntries(
     Object.entries(params).filter(([, value]) => value !== undefined && value !== null && value !== ""),
   );
+}
+
+function resolvePayloadContainer(payload: unknown) {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return payload;
+  }
+
+  const record = payload as Record<string, unknown>;
+  const nestedData = record.data;
+
+  if (nestedData && typeof nestedData === "object" && !Array.isArray(nestedData)) {
+    return nestedData;
+  }
+
+  return payload;
 }
 
 export function normalizeEntity<T>(payload: unknown) {
@@ -20,13 +47,15 @@ export function normalizeEntity<T>(payload: unknown) {
 }
 
 export function normalizeArrayPayload<T>(payload: unknown): T[] {
-  if (Array.isArray(payload)) {
-    return payload as T[];
+  const container = resolvePayloadContainer(payload);
+
+  if (Array.isArray(container)) {
+    return container as T[];
   }
 
-  if (payload && typeof payload === "object") {
-    const data = payload as Record<string, unknown>;
-    const arrayCandidate = data.items ?? data.data ?? data.content ?? data.results;
+  if (container && typeof container === "object") {
+    const data = container as Record<string, unknown>;
+    const arrayCandidate = data.items ?? data.content ?? data.results ?? data.data;
 
     if (Array.isArray(arrayCandidate)) {
       return arrayCandidate as T[];
@@ -38,8 +67,9 @@ export function normalizeArrayPayload<T>(payload: unknown): T[] {
 
 export function normalizePaginatedResponse<T>(payload: unknown): PaginatedResponse<T> {
   const items = normalizeArrayPayload<T>(payload);
+  const container = resolvePayloadContainer(payload);
 
-  if (!payload || typeof payload !== "object") {
+  if (!container || typeof container !== "object" || Array.isArray(container)) {
     return {
       items,
       meta: {
@@ -51,11 +81,14 @@ export function normalizePaginatedResponse<T>(payload: unknown): PaginatedRespon
     };
   }
 
-  const data = payload as Record<string, unknown>;
+  const data = container as Record<string, unknown>;
   const meta = (data.meta ?? {}) as Record<string, unknown>;
   const pageSize = coerceNumber(meta.pageSize ?? data.size ?? data.pageSize, items.length || 10);
   const total = coerceNumber(meta.total ?? data.totalElements ?? data.total, items.length);
-  const currentPage = coerceNumber(meta.page ?? data.page, coerceNumber(data.number, 0) + 1);
+  const metaPage = readOptionalNumber(meta.page);
+  const dataPage = readOptionalNumber(data.page);
+  const springPage = readOptionalNumber(data.number);
+  const currentPage = metaPage ?? (dataPage ?? springPage ?? 0) + 1;
   const totalPages = coerceNumber(meta.totalPages ?? data.totalPages, Math.ceil(total / Math.max(pageSize, 1)));
 
   return {

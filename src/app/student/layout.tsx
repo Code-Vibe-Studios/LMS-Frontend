@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 
-import { RoleGate } from "@/components/auth/role-gate";
 import { AppShell } from "@/components/layout/app-shell";
+import { StudentRouteGuard } from "@/lib/guards/role-route";
 
 export default function StudentLayout({ children }: { children: ReactNode }) {
   return (
-    <RoleGate allowedRoles={["STUDENT"]}>
+    <StudentRouteGuard>
       <AppShell>{children}</AppShell>
-    </RoleGate>
+    </StudentRouteGuard>
   );
 }

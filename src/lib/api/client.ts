@@ -20,6 +20,33 @@ export const apiClient = axios.create({
   withCredentials: false,
 });
 
+function formatApiErrorValue(value: unknown): string | undefined {
+  if (typeof value === "string" && value.trim()) {
+    return value;
+  }
+
+  if (Array.isArray(value)) {
+    const formatted = value.map(formatApiErrorValue).filter(Boolean).join(", ");
+    return formatted || undefined;
+  }
+
+  if (value && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+
+    for (const key of ["message", "detail", "error", "defaultMessage"]) {
+      const formatted = formatApiErrorValue(record[key]);
+      if (formatted) {
+        return formatted;
+      }
+    }
+
+    const formattedValues = Object.values(record).map(formatApiErrorValue).filter(Boolean).join(", ");
+    return formattedValues || undefined;
+  }
+
+  return undefined;
+}
+
 apiClient.interceptors.request.use((config) => {
   const token = useAuthStore.getState().token;
 
@@ -55,14 +82,16 @@ apiClient.interceptors.response.use(
 export function getApiErrorMessage(error: unknown, fallback = "Something went wrong. Please try again.") {
   if (axios.isAxiosError<ApiErrorPayload>(error)) {
     const firstFieldError = error.response?.data?.errors
-      ? Object.values(error.response.data.errors)[0]
+      ? formatApiErrorValue(Object.values(error.response.data.errors)[0])
       : undefined;
 
     if (firstFieldError) {
       return firstFieldError;
     }
 
-    return error.response?.data?.message ?? error.message ?? fallback;
+    const responseBodyMessage = formatApiErrorValue(error.response?.data);
+
+    return responseBodyMessage ?? error.message ?? fallback;
   }
 
   if (error instanceof Error) {

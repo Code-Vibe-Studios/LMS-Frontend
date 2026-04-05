@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BookCopy, GraduationCap, LogOut, School, Users } from "lucide-react";
+import { BookCopy, FolderKanban, GraduationCap, LogOut, PlaySquare, School, Users } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { SIDEBAR_NAV_ITEMS, APP_ROUTES } from "@/lib/constants/routes";
@@ -15,6 +15,8 @@ const navIcons = {
   Teachers: Users,
   Students: GraduationCap,
   Courses: BookCopy,
+  Content: FolderKanban,
+  "My Courses": PlaySquare,
   Batches: School,
   "My Dashboard": School,
 };
@@ -28,14 +30,14 @@ export function Sidebar({ role }: { role: UserRole }) {
   return (
     <aside className="surface-card w-full rounded-[32px] border border-white/60 px-5 py-6 lg:sticky lg:top-6 lg:w-72 lg:self-start">
       <div className="rounded-[28px] bg-ink-900 px-5 py-6 text-white">
-        <p className="text-xs font-semibold uppercase tracking-[0.24em] text-white/60">LMS Phase 2</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.24em] text-white/60">LMS Phase 3</p>
         <h2 className="mt-3 font-display text-3xl leading-tight">Institute Control Center</h2>
         <p className="mt-3 text-sm leading-6 text-white/70">
           {role === "INSTITUTE_ADMIN"
             ? "Manage teaching operations, catalog, and cohorts from one place."
             : role === "TEACHER"
-              ? "Track your assigned batches and teaching load."
-              : "Keep a clear view of the courses and batches assigned to you."}
+              ? "Upload, curate, and publish protected learning content for your assigned batches."
+              : "Open your assigned learning content through secure, role-scoped access."}
         </p>
       </div>
 
