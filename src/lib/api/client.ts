@@ -2,6 +2,7 @@
 
 import axios, { AxiosHeaders, type AxiosError, type AxiosRequestConfig } from "axios";
 
+import { API_BASE_URL } from "@/config/env";
 import { APP_ROUTES } from "@/lib/constants/routes";
 import { useAuthStore } from "@/store/auth-store";
 import type { ApiErrorPayload } from "@/types/api";
@@ -10,14 +11,16 @@ type ExtendedAxiosRequestConfig = AxiosRequestConfig & {
   skipAuthRedirect?: boolean;
 };
 
-const configuredBaseURL = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "");
-const fallbackBaseURL = "http://localhost:8082";
-const baseURL =
-  configuredBaseURL ||
-  (process.env.NODE_ENV === "development" ? fallbackBaseURL : undefined);
+if (typeof window !== "undefined") {
+  console.log("NEXT_PUBLIC_API_BASE_URL", process.env.NEXT_PUBLIC_API_BASE_URL);
+  console.log("API_BASE_URL", API_BASE_URL);
+}
 
 export const apiClient = axios.create({
-  baseURL,
+  baseURL: API_BASE_URL,
+  headers: {
+    "Content-Type": "application/json",
+  },
   withCredentials: false,
 });
 
