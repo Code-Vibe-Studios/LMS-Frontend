@@ -11,9 +11,10 @@ type ExtendedAxiosRequestConfig = AxiosRequestConfig & {
 };
 
 const configuredBaseURL = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "");
+const fallbackBaseURL = "http://localhost:8082";
 const baseURL =
   configuredBaseURL ||
-  (process.env.NODE_ENV === "development" ? "http://localhost:8080" : undefined);
+  (process.env.NODE_ENV === "development" ? fallbackBaseURL : undefined);
 
 export const apiClient = axios.create({
   baseURL,
