@@ -26,13 +26,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Verify API base URL secret
-        run: |
-          test -n "${{ secrets.NEXT_PUBLIC_API_BASE_URL }}" || (echo "NEXT_PUBLIC_API_BASE_URL secret is required" && exit 1)
-
       - name: Generate env file
         run: |
-          echo "NEXT_PUBLIC_API_BASE_URL=${{ secrets.NEXT_PUBLIC_API_BASE_URL }}" > .env.production
+          API_BASE_URL="${{ secrets.NEXT_PUBLIC_API_BASE_URL }}"
+          if [ -z "$API_BASE_URL" ]; then
+            API_BASE_URL="https://api.lms.codevibestudios.com"
+          fi
+          echo "NEXT_PUBLIC_API_BASE_URL=$API_BASE_URL" > .env.production
 
       - name: Build app
         run: npm run build
@@ -54,13 +54,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Verify API base URL secret
-        run: |
-          test -n "${{ secrets.NEXT_PUBLIC_API_BASE_URL }}" || (echo "NEXT_PUBLIC_API_BASE_URL secret is required" && exit 1)
-
       - name: Generate env file
         run: |
-          echo "NEXT_PUBLIC_API_BASE_URL=${{ secrets.NEXT_PUBLIC_API_BASE_URL }}" > .env.production
+          API_BASE_URL="${{ secrets.NEXT_PUBLIC_API_BASE_URL }}"
+          if [ -z "$API_BASE_URL" ]; then
+            API_BASE_URL="https://api.lms.codevibestudios.com"
+          fi
+          echo "NEXT_PUBLIC_API_BASE_URL=$API_BASE_URL" > .env.production
 
       - name: Build app
         run: npm run build
