@@ -71,6 +71,7 @@ jobs:
           key: ${{ secrets.SERVER_SSH_KEY }}
           port: ${{ secrets.SERVER_PORT }}
           script: |
+            export PATH=/root/.nvm/versions/node/v20.20.1/bin:$PATH
             mkdir -p /opt/lms/frontend/app
             rm -rf /opt/lms/frontend/app/*
             tar -xzf /opt/lms/frontend/frontend.tar.gz -C /opt/lms/frontend/app
