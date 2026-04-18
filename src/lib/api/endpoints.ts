@@ -24,6 +24,65 @@ export const API_ENDPOINTS = {
       progress: (id: number) => `/api/v1/student/content/${id}/progress`,
     },
   },
+  liveClasses: {
+    instituteAdmin: {
+      root: "/api/v1/institute-admin/live-classes",
+      detail: (id: string) => `/api/v1/institute-admin/live-classes/${id}`,
+      cancel: (id: string) => `/api/v1/institute-admin/live-classes/${id}/cancel`,
+      end: (id: string) => `/api/v1/institute-admin/live-classes/${id}/end`,
+      attendance: (id: string) => `/api/v1/institute-admin/live-classes/${id}/attendance.xlsx`,
+    },
+    teacher: {
+      root: "/api/v1/teacher/live-classes",
+      detail: (id: string) => `/api/v1/teacher/live-classes/${id}`,
+      meeting: (id: string) => `/api/v1/teacher/live-classes/${id}/meeting-payload`,
+      start: (id: string) => `/api/v1/teacher/live-classes/${id}/start`,
+      end: (id: string) => `/api/v1/teacher/live-classes/${id}/end`,
+      events: (id: string) => `/api/v1/teacher/live-classes/${id}/events`,
+    },
+    student: {
+      root: "/api/v1/student/live-classes",
+      detail: (id: string) => `/api/v1/student/live-classes/${id}`,
+      meeting: (id: string) => `/api/v1/student/live-classes/${id}/meeting-payload`,
+      join: (id: string) => `/api/v1/student/live-classes/${id}/join`,
+      leave: (id: string) => `/api/v1/student/live-classes/${id}/leave`,
+      recordingsRoot: "/api/v1/student/recordings",
+      recording: (id: string) => `/api/v1/student/recordings/${id}`,
+      playbackUrl: (id: string) => `/api/v1/student/recordings/${id}/playback-url`,
+    },
+  },
+  assessments: {
+    teacher: {
+      root: "/api/v1/teacher/assessments",
+      detail: (id: number | string) => `/api/v1/teacher/assessments/${id}`,
+      publish: (id: number | string) => `/api/v1/teacher/assessments/${id}/publish`,
+      close: (id: number | string) => `/api/v1/teacher/assessments/${id}/close`,
+      submissions: (id: number | string) => `/api/v1/teacher/assessments/${id}/submissions`,
+      submissionDetail: (id: number | string, attemptId: number | string) =>
+        `/api/v1/teacher/assessments/${id}/submissions/${attemptId}`,
+      evaluateSubmission: (id: number | string, attemptId: number | string) =>
+        `/api/v1/teacher/assessments/${id}/submissions/${attemptId}/evaluation`,
+      finalizeEvaluation: (id: number | string, attemptId: number | string) =>
+        `/api/v1/teacher/assessments/${id}/submissions/${attemptId}/finalize-evaluation`,
+      releaseResults: (id: number | string) => `/api/v1/teacher/assessments/${id}/results/release`,
+    },
+    student: {
+      root: "/api/v1/student/assessments",
+      detail: (id: number | string) => `/api/v1/student/assessments/${id}`,
+      startAttempt: (id: number | string) => `/api/v1/student/assessments/${id}/attempts/start`,
+      currentAttempt: (id: number | string) => `/api/v1/student/assessments/${id}/attempts/current`,
+      saveAnswer: (id: number | string, attemptId: number | string) =>
+        `/api/v1/student/assessments/${id}/attempts/${attemptId}/answers`,
+      submitAttempt: (id: number | string, attemptId: number | string) =>
+        `/api/v1/student/assessments/${id}/attempts/${attemptId}/submit`,
+      result: (id: number | string) => `/api/v1/student/assessments/${id}/result`,
+    },
+    instituteAdmin: {
+      root: "/api/v1/institute-admin/assessments",
+      detail: (id: number | string) => `/api/v1/institute-admin/assessments/${id}`,
+      analytics: "/api/v1/institute-admin/assessments/analytics",
+    },
+  },
   teachers: {
     root: "/api/v1/institute-admin/teachers",
     status: (id: number) => `/api/v1/institute-admin/teachers/${id}/status`,

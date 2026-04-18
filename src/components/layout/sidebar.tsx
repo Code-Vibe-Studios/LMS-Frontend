@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BookCopy, FolderKanban, GraduationCap, LogOut, PlaySquare, School, Users } from "lucide-react";
+import { BookCopy, ClipboardCheck, FolderKanban, GraduationCap, LogOut, PlaySquare, School, Users, Video } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { SIDEBAR_NAV_ITEMS, APP_ROUTES } from "@/lib/constants/routes";
@@ -15,7 +15,10 @@ const navIcons = {
   Teachers: Users,
   Students: GraduationCap,
   Courses: BookCopy,
+  Assessments: ClipboardCheck,
   Content: FolderKanban,
+  "Live Classes": Video,
+  Recordings: Video,
   "My Courses": PlaySquare,
   Batches: School,
   "My Dashboard": School,
@@ -30,14 +33,14 @@ export function Sidebar({ role }: { role: UserRole }) {
   return (
     <aside className="surface-card w-full rounded-[32px] border border-white/60 px-5 py-6 lg:sticky lg:top-6 lg:w-72 lg:self-start">
       <div className="rounded-[28px] bg-ink-900 px-5 py-6 text-white">
-        <p className="text-xs font-semibold uppercase tracking-[0.24em] text-white/60">LMS Phase 3</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.24em] text-white/60">LMS Phase 4</p>
         <h2 className="mt-3 font-display text-3xl leading-tight">Institute Control Center</h2>
         <p className="mt-3 text-sm leading-6 text-white/70">
           {role === "INSTITUTE_ADMIN"
-            ? "Manage teaching operations, catalog, and cohorts from one place."
+            ? "Manage teaching operations, cohorts, content, and live delivery from one place."
             : role === "TEACHER"
-              ? "Upload, curate, and publish protected learning content for your assigned batches."
-              : "Open your assigned learning content through secure, role-scoped access."}
+              ? "Host live classes and publish protected learning content for your assigned batches."
+              : "Open assigned content, live sessions, and recordings through secure role-scoped access."}
         </p>
       </div>
 

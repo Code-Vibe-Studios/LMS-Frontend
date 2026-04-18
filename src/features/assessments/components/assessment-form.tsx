@@ -1,0 +1,231 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect, useMemo } from "react";
+import { useForm } from "react-hook-form";
+
+import { FormField } from "@/components/forms/form-field";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { InlineError } from "@/components/ui/inline-error";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { QuestionBuilder } from "@/features/assessments/components/question-builder";
+import { assessmentFormSchema } from "@/features/assessments/schemas/assessment-schemas";
+import type { AssessmentFormValues } from "@/features/assessments/types/assessment";
+import { createDefaultAssessmentFormValues } from "@/features/assessments/utils/assessment-form-values";
+
+type Option = {
+  value: string;
+  label: string;
+  description?: string | null;
+  courseId?: string;
+};
+
+export function AssessmentForm({
+  initialValues,
+  courseOptions,
+  batchOptions,
+  immutableSectionsLocked = false,
+  lifecycleMessage,
+  isSubmitting,
+  submitLabel,
+  onSubmit,
+}: {
+  initialValues?: AssessmentFormValues;
+  courseOptions: Option[];
+  batchOptions: Option[];
+  immutableSectionsLocked?: boolean;
+  lifecycleMessage?: string | null;
+  isSubmitting?: boolean;
+  submitLabel: string;
+  onSubmit: (values: AssessmentFormValues) => Promise<void>;
+}) {
+  const form = useForm<AssessmentFormValues>({
+    resolver: zodResolver(assessmentFormSchema),
+    defaultValues: initialValues ?? createDefaultAssessmentFormValues(),
+    mode: "onChange",
+  });
+  const selectedCourseId = form.watch("courseId");
+  const questions = form.watch("questions");
+  const totalMarks = form.watch("totalMarks");
+  const questionMarksTotal = useMemo(
+    () => questions.reduce((sum, question) => sum + Number(question.marks || 0), 0),
+    [questions],
+  );
+  const filteredBatches = useMemo(
+    () =>
+      batchOptions.filter((batch) => {
+        if (!selectedCourseId) {
+          return true;
+        }
+
+        return batch.courseId === selectedCourseId || batch.value === form.getValues("batchId");
+      }),
+    [batchOptions, form, selectedCourseId],
+  );
+
+  useEffect(() => {
+    if (!initialValues) {
+      return;
+    }
+
+    form.reset(initialValues);
+  }, [form, initialValues]);
+
+  useEffect(() => {
+    const batchId = form.getValues("batchId");
+
+    if (!batchId) {
+      return;
+    }
+
+    const batchExists = filteredBatches.some((batch) => batch.value === batchId);
+
+    if (!batchExists) {
+      form.setValue("batchId", "", { shouldDirty: true, shouldTouch: true });
+    }
+  }, [filteredBatches, form]);
+
+  return (
+    <Card className="space-y-6">
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ocean-600">Assessment authoring</p>
+        <h2 className="mt-3 font-display text-3xl text-ink-900">Configure the assessment</h2>
+        <p className="mt-2 text-sm leading-6 text-ink-500">
+          Set scheduling, attempt rules, evaluation visibility, and question structure in one place.
+        </p>
+      </div>
+
+      {lifecycleMessage ? <InlineError message={lifecycleMessage} /> : null}
+
+      {immutableSectionsLocked ? (
+        <div className="rounded-[24px] border border-sand-200 bg-sand-50 px-5 py-4 text-sm leading-6 text-ocean-600">
+          Published assessments can keep metadata and question context visible, but immutable scheduling and allocation fields are locked by lifecycle rules.
+        </div>
+      ) : null}
+
+      <form
+        className="space-y-6"
+        onSubmit={form.handleSubmit(async (values) => {
+          await onSubmit(values);
+        })}
+      >
+        <div className="grid gap-4 md:grid-cols-2">
+          <FormField label="Title" required error={form.formState.errors.title?.message}>
+            <Input placeholder="Module 3 graded assessment" {...form.register("title")} />
+          </FormField>
+          <FormField label="Assessment type" required error={form.formState.errors.type?.message}>
+            <Select {...form.register("type")} disabled={immutableSectionsLocked}>
+              <option value="PRACTICE">Practice</option>
+              <option value="QUIZ">Quiz</option>
+              <option value="EXAM">Exam</option>
+              <option value="GRADED">Graded</option>
+            </Select>
+          </FormField>
+        </div>
+
+        <FormField label="Description" error={form.formState.errors.description?.message}>
+          <Textarea placeholder="Short overview for teachers and students." {...form.register("description")} />
+        </FormField>
+
+        <FormField label="Instructions" error={form.formState.errors.instructions?.message}>
+          <Textarea placeholder="Explain attempt rules, calculator policy, or answer expectations." {...form.register("instructions")} />
+        </FormField>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          <FormField label="Course" required error={form.formState.errors.courseId?.message}>
+            <Select {...form.register("courseId")} disabled={immutableSectionsLocked}>
+              <option value="">Select a course</option>
+              {courseOptions.map((course) => (
+                <option key={course.value} value={course.value}>
+                  {course.label}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+          <FormField label="Batch" required error={form.formState.errors.batchId?.message}>
+            <Select {...form.register("batchId")} disabled={immutableSectionsLocked}>
+              <option value="">Select a batch</option>
+              {filteredBatches.map((batch) => (
+                <option key={batch.value} value={batch.value}>
+                  {batch.label}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <FormField label="Start time" required error={form.formState.errors.startAt?.message}>
+            <Input type="datetime-local" {...form.register("startAt")} disabled={immutableSectionsLocked} />
+          </FormField>
+          <FormField label="End time" required error={form.formState.errors.endAt?.message}>
+            <Input type="datetime-local" {...form.register("endAt")} disabled={immutableSectionsLocked} />
+          </FormField>
+          <FormField label="Duration (minutes)" required error={form.formState.errors.durationMinutes?.message}>
+            <Input min={1} type="number" {...form.register("durationMinutes", { valueAsNumber: true })} disabled={immutableSectionsLocked} />
+          </FormField>
+          <FormField label="Max attempts" required error={form.formState.errors.maxAttempts?.message}>
+            <Input min={1} type="number" {...form.register("maxAttempts", { valueAsNumber: true })} disabled={immutableSectionsLocked} />
+          </FormField>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <FormField label="Total marks" required error={form.formState.errors.totalMarks?.message}>
+            <Input min={1} type="number" {...form.register("totalMarks", { valueAsNumber: true })} />
+          </FormField>
+          <FormField label="Pass marks" required error={form.formState.errors.passMarks?.message}>
+            <Input min={0} type="number" {...form.register("passMarks", { valueAsNumber: true })} />
+          </FormField>
+          <FormField label="Late submission">
+            <label className="flex h-12 items-center gap-3 rounded-2xl border border-ink-200 bg-white px-4 text-sm font-medium text-ink-700">
+              <input className="size-4" type="checkbox" {...form.register("allowLateSubmission")} />
+              Allow late submissions
+            </label>
+          </FormField>
+          <FormField label="Shuffle questions">
+            <label className="flex h-12 items-center gap-3 rounded-2xl border border-ink-200 bg-white px-4 text-sm font-medium text-ink-700">
+              <input className="size-4" type="checkbox" {...form.register("shuffleQuestions")} />
+              Shuffle question order
+            </label>
+          </FormField>
+        </div>
+
+        <FormField label="Result publish mode" required error={form.formState.errors.resultPublishMode?.message}>
+          <Select {...form.register("resultPublishMode")}>
+            <option value="IMMEDIATE">Immediate</option>
+            <option value="AFTER_EVALUATION">After evaluation</option>
+            <option value="MANUAL_RELEASE">Manual release</option>
+          </Select>
+        </FormField>
+
+        <QuestionBuilder
+          disabled={isSubmitting}
+          immutable={immutableSectionsLocked}
+          questions={questions}
+          onChange={(nextQuestions) =>
+            form.setValue("questions", nextQuestions, {
+              shouldDirty: true,
+              shouldTouch: true,
+              shouldValidate: true,
+            })
+          }
+        />
+
+        {questionMarksTotal !== totalMarks ? (
+          <div className="rounded-[24px] border border-ocean-200 bg-ocean-50 px-5 py-4 text-sm leading-6 text-ocean-600">
+            The question set currently totals {questionMarksTotal} marks while the assessment total is {totalMarks}. You can adjust either value before publishing.
+          </div>
+        ) : null}
+
+        <div className="flex justify-end">
+          <Button disabled={!form.formState.isValid || isSubmitting} isLoading={isSubmitting} size="lg" type="submit">
+            {submitLabel}
+          </Button>
+        </div>
+      </form>
+    </Card>
+  );
+}

@@ -126,7 +126,17 @@ export function VideoPlayer({
       </div>
 
       <div className="overflow-hidden rounded-[28px] border border-ink-100 bg-ink-900">
-        <video className="aspect-video w-full" controls preload="metadata" ref={videoRef} src={src} />
+        <video
+          className="aspect-video w-full"
+          controls
+          controlsList="nodownload"
+          disablePictureInPicture
+          disableRemotePlayback
+          preload="metadata"
+          ref={videoRef}
+          src={src}
+          onContextMenu={(event) => event.preventDefault()}
+        />
       </div>
 
       {playerError ? (
