@@ -1,5 +1,5 @@
 export const queryKeys = {
-  adminSummary: ["admin-summary"] as const,
+  adminSummary: (role: string) => ["admin-summary", role] as const,
   teacherSummary: ["teacher-summary"] as const,
   studentSummary: ["student-summary"] as const,
   teacherAssignments: ["teacher-assignments"] as const,

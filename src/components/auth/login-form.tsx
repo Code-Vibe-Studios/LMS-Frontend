@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { startTransition } from "react";
 import { useForm } from "react-hook-form";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
@@ -12,7 +13,7 @@ import { FormField } from "@/components/forms/form-field";
 import { InlineError } from "@/components/ui/inline-error";
 import { Input } from "@/components/ui/input";
 import { getApiErrorMessage } from "@/lib/api/client";
-import { getDefaultRouteForRole } from "@/lib/constants/routes";
+import { APP_ROUTES, getDefaultRouteForRole } from "@/lib/constants/routes";
 import { loginFormSchema } from "@/features/auth/schema";
 import { useLoginMutation } from "@/hooks/use-auth";
 import { useAuthStore } from "@/store/auth-store";
@@ -39,9 +40,16 @@ export function LoginForm() {
   const onSubmit = form.handleSubmit(async (values) => {
     try {
       const response = await loginMutation.mutateAsync(values);
+      const redirectPath =
+        redirect && redirect !== APP_ROUTES.login ? redirect : getDefaultRouteForRole(response.user.role);
+
       setSession(response.accessToken, response.user);
       toast.success("Welcome back.");
-      router.replace(redirect || getDefaultRouteForRole(response.user.role));
+
+      startTransition(() => {
+        router.replace(redirectPath);
+        router.refresh();
+      });
     } catch (error) {
       toast.error(getApiErrorMessage(error, "Unable to sign in."));
     }
