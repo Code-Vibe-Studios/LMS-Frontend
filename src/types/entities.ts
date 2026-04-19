@@ -96,6 +96,10 @@ export interface AdminDashboardSummary {
   recentCourses: Course[];
 }
 
+export interface SuperAdminDashboardSummary {
+  metrics: SummaryMetric[];
+}
+
 export interface TeacherDashboardSummary {
   metrics: SummaryMetric[];
   assignedBatches: Batch[];

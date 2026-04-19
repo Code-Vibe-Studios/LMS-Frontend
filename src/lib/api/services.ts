@@ -16,6 +16,7 @@ import type {
   SelectionOption,
   Student,
   StudentDashboardSummary,
+  SuperAdminDashboardSummary,
   Teacher,
   TeacherDashboardSummary,
 } from "@/types/entities";
@@ -30,6 +31,18 @@ import type {
 
 function getFullName(firstName: string, lastName: string) {
   return `${firstName} ${lastName}`.trim();
+}
+
+function mapAuthUser(rawUser: Record<string, unknown>, fallbackEmail?: string) {
+  const rawInstitute = rawUser.institute as Record<string, unknown> | undefined;
+
+  return {
+    id: Number(rawUser.id),
+    fullName: getFullName(String(rawUser.firstName ?? ""), String(rawUser.lastName ?? "")),
+    email: String(rawUser.email ?? fallbackEmail ?? ""),
+    role: String(rawUser.role ?? "") as LoginResponse["user"]["role"],
+    instituteName: rawInstitute ? String(rawInstitute.name ?? "") : null,
+  } satisfies LoginResponse["user"];
 }
 
 function mapTeacher(payload: {
@@ -150,18 +163,16 @@ export const authService = {
     const response = await apiClient.post(API_ENDPOINTS.auth.login, payload);
     const data = normalizeEntity<Record<string, unknown>>(response.data);
     const rawUser = ((data.user as Record<string, unknown> | undefined) ?? data) as Record<string, unknown>;
-    const rawInstitute = rawUser.institute as Record<string, unknown> | undefined;
 
     return {
       accessToken: String(data.accessToken ?? data.token ?? data.jwtToken ?? ""),
-      user: {
-        id: Number(rawUser.id),
-        fullName: getFullName(String(rawUser.firstName ?? ""), String(rawUser.lastName ?? "")),
-        email: String(rawUser.email ?? payload.email),
-        role: String(rawUser.role ?? "") as LoginResponse["user"]["role"],
-        instituteName: rawInstitute ? String(rawInstitute.name ?? "") : null,
-      },
+      user: mapAuthUser(rawUser, payload.email),
     } satisfies LoginResponse;
+  },
+  async getCurrentUser() {
+    const response = await apiClient.get(API_ENDPOINTS.auth.me);
+    const data = normalizeEntity<Record<string, unknown>>(response.data);
+    return mapAuthUser(data);
   },
 };
 
@@ -291,6 +302,19 @@ export const batchesService = {
 };
 
 export const dashboardService = {
+  async getSuperAdminSummary() {
+    const response = await apiClient.get(API_ENDPOINTS.dashboard.superAdmin);
+    const data = normalizeEntity<Record<string, unknown>>(response.data);
+
+    return {
+      metrics: [
+        { label: "Institutes", value: Number(data.totalInstitutes ?? 0), trend: "Platform tenants" },
+        { label: "Active institutes", value: Number(data.activeInstitutes ?? 0), trend: "Currently operating" },
+        { label: "Inactive institutes", value: Number(data.inactiveInstitutes ?? 0), trend: "Needs attention" },
+        { label: "Institute admins", value: Number(data.totalInstituteAdmins ?? 0), trend: "Admin coverage" },
+      ],
+    } satisfies SuperAdminDashboardSummary;
+  },
   async getAdminSummary() {
     const [teachers, students, courses, batches] = await Promise.all([
       teachersService.list(),

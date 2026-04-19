@@ -23,11 +23,11 @@ export const useAuthStore = create<AuthState>()(
       hasHydrated: false,
       setSession: (token, user) => {
         setSessionCookies(token, user.role);
-        set({ token, user });
+        set({ token, user, hasHydrated: true });
       },
       clearSession: () => {
         clearSessionCookies();
-        set({ token: null, user: null });
+        set({ token: null, user: null, hasHydrated: true });
       },
       setHydrated: (value) => set({ hasHydrated: value }),
     }),

@@ -26,7 +26,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="flex items-center gap-3">
               <StatusPill
                 label={user.role.replace("_", " ")}
-                tone={user.role === "INSTITUTE_ADMIN" ? "info" : user.role === "TEACHER" ? "warning" : "success"}
+                tone={
+                  user.role === "SUPER_ADMIN" || user.role === "INSTITUTE_ADMIN"
+                    ? "info"
+                    : user.role === "TEACHER"
+                      ? "warning"
+                      : "success"
+                }
               />
               <div className="rounded-full bg-sand-100 px-4 py-2 text-sm font-medium text-ocean-600">{user.fullName}</div>
             </div>

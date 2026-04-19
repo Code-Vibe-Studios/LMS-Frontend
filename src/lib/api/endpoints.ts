@@ -1,8 +1,10 @@
 export const API_ENDPOINTS = {
   auth: {
     login: "/api/v1/auth/login",
+    me: "/api/v1/auth/me",
   },
   dashboard: {
+    superAdmin: "/api/v1/super-admin/dashboard",
     teacherBatches: "/api/v1/teacher/batches",
     studentBatches: "/api/v1/student/batches",
   },
