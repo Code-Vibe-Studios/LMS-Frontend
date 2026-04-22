@@ -5,7 +5,7 @@ import { AppShell } from "@/components/layout/app-shell";
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
-    <RoleGate allowedRoles={["SUPER_ADMIN", "INSTITUTE_ADMIN"]}>
+    <RoleGate allowedRoles={["INSTITUTE_ADMIN"]}>
       <AppShell>{children}</AppShell>
     </RoleGate>
   );

@@ -3,8 +3,18 @@ export const API_ENDPOINTS = {
     login: "/api/v1/auth/login",
     me: "/api/v1/auth/me",
   },
+  superAdmin: {
+    dashboard: "/api/v1/super-admin/dashboard",
+    institutes: {
+      root: "/api/v1/super-admin/institutes",
+      detail: (id: number) => `/api/v1/super-admin/institutes/${id}`,
+      status: (id: number) => `/api/v1/super-admin/institutes/${id}/status`,
+    },
+    instituteAdmins: {
+      root: "/api/v1/super-admin/institute-admins",
+    },
+  },
   dashboard: {
-    superAdmin: "/api/v1/super-admin/dashboard",
     teacherBatches: "/api/v1/teacher/batches",
     studentBatches: "/api/v1/student/batches",
   },

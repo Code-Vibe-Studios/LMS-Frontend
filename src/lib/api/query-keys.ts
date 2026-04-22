@@ -1,5 +1,11 @@
 export const queryKeys = {
-  adminSummary: (role: string) => ["admin-summary", role] as const,
+  adminSummary: ["admin-summary"] as const,
+  superAdminSummary: ["super-admin-summary"] as const,
+  superAdminInstitutesRoot: ["super-admin-institutes"] as const,
+  superAdminInstituteList: (filters: object) => ["super-admin-institutes", filters] as const,
+  superAdminInstituteDetails: ["super-admin-institute-detail"] as const,
+  superAdminInstituteDetail: (instituteId: number) => ["super-admin-institute-detail", instituteId] as const,
+  superAdminInstituteOptions: ["super-admin-institute-options"] as const,
   teacherSummary: ["teacher-summary"] as const,
   studentSummary: ["student-summary"] as const,
   teacherAssignments: ["teacher-assignments"] as const,

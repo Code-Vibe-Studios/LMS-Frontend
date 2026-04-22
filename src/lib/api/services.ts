@@ -303,7 +303,7 @@ export const batchesService = {
 
 export const dashboardService = {
   async getSuperAdminSummary() {
-    const response = await apiClient.get(API_ENDPOINTS.dashboard.superAdmin);
+    const response = await apiClient.get(API_ENDPOINTS.superAdmin.dashboard);
     const data = normalizeEntity<Record<string, unknown>>(response.data);
 
     return {
