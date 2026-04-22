@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BookCopy, ClipboardCheck, FolderKanban, GraduationCap, LogOut, PlaySquare, School, Users, Video } from "lucide-react";
+import { BookCopy, Building2, ClipboardCheck, FolderKanban, GraduationCap, LogOut, PlaySquare, School, ShieldPlus, Users, Video } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { SIDEBAR_NAV_ITEMS, APP_ROUTES } from "@/lib/constants/routes";
@@ -12,6 +12,8 @@ import type { UserRole } from "@/types/auth";
 
 const navIcons = {
   Dashboard: School,
+  Institutes: Building2,
+  "Create Institute Admin": ShieldPlus,
   Teachers: Users,
   Students: GraduationCap,
   Courses: BookCopy,
@@ -34,7 +36,9 @@ export function Sidebar({ role }: { role: UserRole }) {
     <aside className="surface-card w-full rounded-[32px] border border-white/60 px-5 py-6 lg:sticky lg:top-6 lg:w-72 lg:self-start">
       <div className="rounded-[28px] bg-ink-900 px-5 py-6 text-white">
         <p className="text-xs font-semibold uppercase tracking-[0.24em] text-white/60">LMS Phase 4</p>
-        <h2 className="mt-3 font-display text-3xl leading-tight">Institute Control Center</h2>
+        <h2 className="mt-3 font-display text-3xl leading-tight">
+          {role === "SUPER_ADMIN" ? "Platform Control Center" : "Institute Control Center"}
+        </h2>
         <p className="mt-3 text-sm leading-6 text-white/70">
           {role === "SUPER_ADMIN"
             ? "Oversee platform operations and move across admin workspaces with full access."

@@ -21,7 +21,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="surface-card flex flex-col gap-4 rounded-[30px] border border-white/60 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.24em] text-ink-400">Workspace</p>
-              <p className="mt-2 text-lg font-semibold text-ink-900">{user.instituteName ?? "Institute workspace"}</p>
+              <p className="mt-2 text-lg font-semibold text-ink-900">
+                {user.role === "SUPER_ADMIN" ? "Platform workspace" : user.instituteName ?? "Institute workspace"}
+              </p>
             </div>
             <div className="flex items-center gap-3">
               <StatusPill
