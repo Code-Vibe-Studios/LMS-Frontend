@@ -7,7 +7,7 @@ import { APP_ROUTES } from "@/lib/constants/routes";
 import { useAuthStore } from "@/store/auth-store";
 import type { ApiErrorPayload } from "@/types/api";
 
-type ExtendedAxiosRequestConfig = AxiosRequestConfig & {
+export type ApiRequestConfig = AxiosRequestConfig & {
   skipAuthRedirect?: boolean;
 };
 
@@ -47,11 +47,11 @@ function formatApiErrorValue(value: unknown): string | undefined {
 }
 
 apiClient.interceptors.request.use((config) => {
-  const token = useAuthStore.getState().token;
+  const { token, tokenType } = useAuthStore.getState();
 
   if (token) {
     const headers = AxiosHeaders.from(config.headers);
-    headers.set("Authorization", `Bearer ${token}`);
+    headers.set("Authorization", `${tokenType ?? "Bearer"} ${token}`);
     config.headers = headers;
   }
 
@@ -62,11 +62,11 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error: AxiosError<ApiErrorPayload>) => {
     const status = error.response?.status;
-    const config = error.config as ExtendedAxiosRequestConfig | undefined;
+    const config = error.config as ApiRequestConfig | undefined;
 
     const shouldSkipRedirect = config?.skipAuthRedirect || (typeof window !== "undefined" && window.location.pathname === APP_ROUTES.login);
 
-    if ((status === 401 || status === 403) && !shouldSkipRedirect) {
+    if (status === 401 && !shouldSkipRedirect) {
       useAuthStore.getState().clearSession();
 
       if (typeof window !== "undefined") {

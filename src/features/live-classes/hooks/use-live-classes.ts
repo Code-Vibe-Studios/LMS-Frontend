@@ -231,6 +231,8 @@ export function usePlaybackUrl(recordingId: string, enabled = true) {
     queryKey: queryKeys.playbackUrl(recordingId),
     queryFn: () => liveClassesApi.getPlaybackUrl(recordingId),
     enabled: enabled && Boolean(recordingId),
-    staleTime: 45_000,
+    staleTime: 0,
+    gcTime: 60_000,
+    refetchOnMount: "always",
   });
 }

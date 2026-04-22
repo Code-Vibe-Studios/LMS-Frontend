@@ -183,10 +183,18 @@ export const liveClassesApi = {
       }),
     });
     const normalized = normalizePaginatedResponse<unknown>(response.data);
+    const items = normalized.items
+      .map(mapRecording)
+      .filter((recording) => recording.visibleToStudents && recording.status === "AVAILABLE");
 
     return {
       ...normalized,
-      items: normalized.items.map(mapRecording),
+      items,
+      meta: {
+        ...normalized.meta,
+        total: items.length,
+        totalPages: items.length > 0 ? Math.max(1, normalized.meta.totalPages) : 0,
+      },
     };
   },
   async getRecording(recordingId: string) {

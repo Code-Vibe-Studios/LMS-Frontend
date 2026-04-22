@@ -35,6 +35,12 @@ export interface LiveClassSummaryResponse {
   actualEndAt?: string | null;
   status: LiveClassStatus;
   recordingStatus: RecordingStatus;
+  recordingProcessingStartedAt?: string | null;
+  recordingEstimatedAvailableAt?: string | null;
+  recordingAvailabilityEtaSeconds?: number | null;
+  recordingProgressPercent?: number | null;
+  recordingStatusMessage?: string | null;
+  recordingFailureReason?: string | null;
   autoRecordEnabled: boolean;
   attendanceRequired: boolean;
   participantCount?: number | null;
@@ -83,6 +89,7 @@ export interface RecordingResponse {
   recordingStartedAt?: string | null;
   recordingEndedAt?: string | null;
   status: RecordingStatus;
+  processingStatus: RecordingStatus;
   visibleToStudents: boolean;
   createdAt?: string | null;
   playbackReady: boolean;

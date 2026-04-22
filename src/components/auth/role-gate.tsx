@@ -16,10 +16,10 @@ export function RoleGate({
   children: ReactNode;
 }) {
   const router = useRouter();
-  const { hasHydrated, user } = useAuthStore();
+  const { hasHydrated, isRestoringSession, user } = useAuthStore();
 
   useEffect(() => {
-    if (!hasHydrated) {
+    if (!hasHydrated || isRestoringSession) {
       return;
     }
 
@@ -31,9 +31,9 @@ export function RoleGate({
     if (!allowedRoles.includes(user.role)) {
       router.replace(getDefaultRouteForRole(user.role));
     }
-  }, [allowedRoles, hasHydrated, router, user]);
+  }, [allowedRoles, hasHydrated, isRestoringSession, router, user]);
 
-  if (!hasHydrated || !user || !allowedRoles.includes(user.role)) {
+  if (!hasHydrated || isRestoringSession || !user || !allowedRoles.includes(user.role)) {
     return (
       <div className="flex min-h-screen items-center justify-center px-6">
         <div className="surface-card rounded-3xl border border-white/60 px-8 py-10 text-center">
