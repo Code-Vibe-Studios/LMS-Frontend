@@ -27,6 +27,12 @@ test("mapLiveClassDetail aligns phase 4 live class detail responses", () => {
     createdByAdminName: "Priya Singh",
     jitsiDomain: "meet.yourdomain.com",
     roomName: "lms-12-45-a8f3b7c1",
+    recordingProcessingStartedAt: "2026-04-08T11:00:00Z",
+    recordingEstimatedAvailableAt: "2026-04-08T11:06:30Z",
+    recordingAvailabilityEtaSeconds: 390,
+    recordingProgressPercent: 35,
+    recordingStatusMessage: "Jibri upload complete. Transcoding in progress.",
+    recordingFailureReason: null,
     createdAt: "2026-04-07T08:00:00Z",
     updatedAt: "2026-04-07T08:10:00Z",
   });
@@ -39,6 +45,9 @@ test("mapLiveClassDetail aligns phase 4 live class detail responses", () => {
   assert.equal(liveClass.autoRecordEnabled, true);
   assert.equal(liveClass.attendanceRequired, true);
   assert.equal(liveClass.roomName, "lms-12-45-a8f3b7c1");
+  assert.equal(liveClass.recordingAvailabilityEtaSeconds, 390);
+  assert.equal(liveClass.recordingProgressPercent, 35);
+  assert.equal(liveClass.recordingStatusMessage, "Jibri upload complete. Transcoding in progress.");
 });
 
 test("mapMeetingPayload keeps numeric ids and backend config overrides", () => {
@@ -110,6 +119,7 @@ test("mapRecording and mapPlaybackUrl align phase 4 student recording responses"
   assert.equal(recording.recordingId, "9001");
   assert.equal(recording.playbackReady, true);
   assert.equal(recording.status, "AVAILABLE");
+  assert.equal(recording.processingStatus, "AVAILABLE");
   assert.equal(playback.recordingId, "9001");
   assert.equal(playback.playbackUrl, "https://storage.example.com/private/object?signature=abc");
   assert.equal(playback.canDownload, false);

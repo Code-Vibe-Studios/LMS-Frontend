@@ -8,15 +8,15 @@ import { useAuthStore } from "@/store/auth-store";
 
 export default function HomePage() {
   const router = useRouter();
-  const { hasHydrated, user } = useAuthStore();
+  const { hasHydrated, isRestoringSession, user } = useAuthStore();
 
   useEffect(() => {
-    if (!hasHydrated) {
+    if (!hasHydrated || isRestoringSession) {
       return;
     }
 
     router.replace(getDefaultRouteForRole(user?.role));
-  }, [hasHydrated, router, user?.role]);
+  }, [hasHydrated, isRestoringSession, router, user?.role]);
 
   return (
     <main className="flex min-h-screen items-center justify-center px-6">

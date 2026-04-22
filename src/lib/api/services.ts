@@ -1,6 +1,6 @@
 "use client";
 
-import { apiClient } from "@/lib/api/client";
+import { apiClient, type ApiRequestConfig } from "@/lib/api/client";
 import { API_ENDPOINTS } from "@/lib/api/endpoints";
 import { normalizeArrayPayload, normalizeEntity } from "@/lib/api/helpers";
 import type { LoginPayload, LoginResponse } from "@/types/auth";
@@ -35,12 +35,18 @@ function getFullName(firstName: string, lastName: string) {
 
 function mapAuthUser(rawUser: Record<string, unknown>, fallbackEmail?: string) {
   const rawInstitute = rawUser.institute as Record<string, unknown> | undefined;
+  const firstName = String(rawUser.firstName ?? "").trim();
+  const lastName = String(rawUser.lastName ?? "").trim();
 
   return {
     id: Number(rawUser.id),
-    fullName: getFullName(String(rawUser.firstName ?? ""), String(rawUser.lastName ?? "")),
+    firstName,
+    lastName,
+    fullName: getFullName(firstName, lastName),
     email: String(rawUser.email ?? fallbackEmail ?? ""),
+    phone: rawUser.phone == null ? null : String(rawUser.phone),
     role: String(rawUser.role ?? "") as LoginResponse["user"]["role"],
+    status: String(rawUser.status ?? "ACTIVE") as LoginResponse["user"]["status"],
     instituteName: rawInstitute ? String(rawInstitute.name ?? "") : null,
   } satisfies LoginResponse["user"];
 }
@@ -166,11 +172,12 @@ export const authService = {
 
     return {
       accessToken: String(data.accessToken ?? data.token ?? data.jwtToken ?? ""),
+      tokenType: "Bearer",
       user: mapAuthUser(rawUser, payload.email),
     } satisfies LoginResponse;
   },
-  async getCurrentUser() {
-    const response = await apiClient.get(API_ENDPOINTS.auth.me);
+  async getCurrentUser(config?: ApiRequestConfig) {
+    const response = await apiClient.get(API_ENDPOINTS.auth.me, config);
     const data = normalizeEntity<Record<string, unknown>>(response.data);
     return mapAuthUser(data);
   },

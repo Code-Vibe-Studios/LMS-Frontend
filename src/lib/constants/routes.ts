@@ -148,6 +148,24 @@ export function getDefaultRouteForRole(role?: UserRole | null) {
   }
 }
 
+function getAllowedRolesForPath(pathname: string) {
+  return ROLE_ROUTE_ACCESS.find((route) => pathname === route.prefix || pathname.startsWith(`${route.prefix}/`))?.roles;
+}
+
+export function getSafePostLoginRoute(role: UserRole, requestedPath?: string | null) {
+  if (!requestedPath || requestedPath === APP_ROUTES.login || !requestedPath.startsWith("/") || requestedPath.startsWith("//")) {
+    return getDefaultRouteForRole(role);
+  }
+
+  const allowedRoles = getAllowedRolesForPath(requestedPath);
+
+  if (!allowedRoles || allowedRoles.includes(role)) {
+    return requestedPath;
+  }
+
+  return getDefaultRouteForRole(role);
+}
+
 export const ROLE_ROUTE_ACCESS: Array<{ prefix: string; roles: UserRole[] }> = [
   {
     prefix: APP_ROUTES.superAdminRoot,

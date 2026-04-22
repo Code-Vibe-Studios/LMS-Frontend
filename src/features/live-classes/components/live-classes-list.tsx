@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { LiveClassStatusBadge } from "@/features/live-classes/components/live-class-status-badge";
 import { RecordingStatusBadge } from "@/features/live-classes/components/recording-status-badge";
 import type { LiveClassSummaryResponse } from "@/features/live-classes/types/live-class";
-import { formatLiveClassTimeHint, formatLiveClassWindow } from "@/features/live-classes/utils/live-class-format";
+import { formatCountdownSeconds, formatLiveClassTimeHint, formatLiveClassWindow } from "@/features/live-classes/utils/live-class-format";
 
 export function LiveClassesList({
   items,
@@ -54,7 +54,7 @@ export function LiveClassesList({
             </div>
             <div className="flex flex-wrap gap-2">
               <LiveClassStatusBadge status={session.status} />
-              <RecordingStatusBadge status={session.recordingStatus} />
+              {session.autoRecordEnabled ? <RecordingStatusBadge status={session.recordingStatus} /> : null}
             </div>
           </div>
 
@@ -67,6 +67,16 @@ export function LiveClassesList({
               value={session.attendanceCount != null ? `${session.attendanceCount} captured` : session.attendanceRequired ? "Required" : "Optional"}
             />
           </div>
+
+          {session.autoRecordEnabled && session.recordingStatus === "PROCESSING" ? (
+            <div className="rounded-[24px] border border-warning-500/15 bg-warning-50/70 px-4 py-4 text-sm text-ink-600">
+              <p className="font-semibold text-ink-900">{session.recordingStatusMessage ?? "Recording is being prepared."}</p>
+              <div className="mt-2 flex flex-wrap gap-4 text-xs font-medium uppercase tracking-[0.14em] text-ink-500">
+                {session.recordingProgressPercent != null ? <span>Progress {Math.round(session.recordingProgressPercent)}%</span> : null}
+                {session.recordingAvailabilityEtaSeconds != null ? <span>ETA {formatCountdownSeconds(session.recordingAvailabilityEtaSeconds)}</span> : null}
+              </div>
+            </div>
+          ) : null}
 
           <div className="flex flex-wrap gap-3">{renderActions(session)}</div>
         </Card>

@@ -8,38 +8,45 @@ import type { AuthUser } from "@/types/auth";
 
 interface AuthState {
   token: string | null;
+  tokenType: "Bearer" | null;
   user: AuthUser | null;
   hasHydrated: boolean;
-  setSession: (token: string, user: AuthUser) => void;
+  isRestoringSession: boolean;
+  setSession: (token: string, user: AuthUser, tokenType?: "Bearer") => void;
   clearSession: () => void;
-  setHydrated: (value: boolean) => void;
+  markHydrated: () => void;
+  finishSessionRestore: () => void;
 }
 
 export const useAuthStore = create<AuthState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       token: null,
+      tokenType: null,
       user: null,
       hasHydrated: false,
-      setSession: (token, user) => {
+      isRestoringSession: false,
+      setSession: (token, user, tokenType = "Bearer") => {
         setSessionCookies(token, user.role);
-        set({ token, user, hasHydrated: true });
+        set({ token, tokenType, user, hasHydrated: true, isRestoringSession: false });
       },
       clearSession: () => {
         clearSessionCookies();
-        set({ token: null, user: null, hasHydrated: true });
+        set({ token: null, tokenType: null, user: null, hasHydrated: true, isRestoringSession: false });
       },
-      setHydrated: (value) => set({ hasHydrated: value }),
+      markHydrated: () => set({ hasHydrated: true, isRestoringSession: Boolean(get().token) }),
+      finishSessionRestore: () => set({ isRestoringSession: false }),
     }),
     {
       name: "lms-auth-store",
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         token: state.token,
+        tokenType: state.tokenType,
         user: state.user,
       }),
       onRehydrateStorage: () => (state) => {
-        state?.setHydrated(true);
+        state?.markHydrated();
       },
     },
   ),

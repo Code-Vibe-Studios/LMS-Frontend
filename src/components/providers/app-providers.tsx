@@ -1,10 +1,14 @@
 "use client";
 
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
+import axios from "axios";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { Toaster } from "sonner";
 
+import { authService } from "@/lib/api/services";
+import { APP_ROUTES } from "@/lib/constants/routes";
 import { useAuthStore } from "@/store/auth-store";
 
 export function AppProviders({ children }: { children: ReactNode }) {
@@ -23,11 +27,69 @@ export function AppProviders({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <SessionAuthBootstrap />
       <SessionQuerySync />
       {children}
       <Toaster richColors position="top-right" />
     </QueryClientProvider>
   );
+}
+
+function SessionAuthBootstrap() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const restoreAttemptTokenRef = useRef<string | null>(null);
+  const { clearSession, finishSessionRestore, hasHydrated, isRestoringSession, setSession, token, tokenType } = useAuthStore();
+
+  useEffect(() => {
+    if (!token) {
+      restoreAttemptTokenRef.current = null;
+    }
+  }, [token]);
+
+  useEffect(() => {
+    if (!hasHydrated || !token || !isRestoringSession || restoreAttemptTokenRef.current === token) {
+      return;
+    }
+
+    let cancelled = false;
+    restoreAttemptTokenRef.current = token;
+
+    void authService
+      .getCurrentUser({ skipAuthRedirect: true })
+      .then((user) => {
+        if (cancelled) {
+          return;
+        }
+
+        setSession(token, user, tokenType ?? "Bearer");
+      })
+      .catch((error) => {
+        if (cancelled) {
+          return;
+        }
+
+        restoreAttemptTokenRef.current = null;
+
+        if (axios.isAxiosError(error) && error.response?.status === 401) {
+          clearSession();
+
+          if (pathname !== APP_ROUTES.login) {
+            router.replace(`${APP_ROUTES.login}?reason=expired`);
+          }
+
+          return;
+        }
+
+        finishSessionRestore();
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [clearSession, hasHydrated, isRestoringSession, pathname, router, setSession, token, tokenType]);
+
+  return null;
 }
 
 function SessionQuerySync() {

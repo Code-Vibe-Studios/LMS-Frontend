@@ -7,6 +7,7 @@ import { LiveClassesList } from "@/features/live-classes/components/live-classes
 import { useLiveClasses } from "@/features/live-classes/hooks/use-live-classes";
 import { InlineError } from "@/components/ui/inline-error";
 import { PageHeader } from "@/components/ui/page-header";
+import { getApiErrorMessage } from "@/lib/api/axios";
 import { APP_ROUTES } from "@/lib/constants/routes";
 
 export function TeacherLiveClassesPage() {
@@ -20,7 +21,9 @@ export function TeacherLiveClassesPage() {
         title="Live classes"
       />
 
-      {liveClassesQuery.isError ? <InlineError message="Unable to load your live classes right now." /> : null}
+      {liveClassesQuery.isError ? (
+        <InlineError message={getApiErrorMessage(liveClassesQuery.error, "Unable to load your live classes right now.")} />
+      ) : null}
 
       <LiveClassesList
         emptyDescription="Your scheduled and active live classes will appear here when the institute assigns them to your batches."

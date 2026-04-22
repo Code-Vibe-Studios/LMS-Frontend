@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { startTransition } from "react";
+import { startTransition, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
@@ -13,7 +13,7 @@ import { FormField } from "@/components/forms/form-field";
 import { InlineError } from "@/components/ui/inline-error";
 import { Input } from "@/components/ui/input";
 import { getApiErrorMessage } from "@/lib/api/client";
-import { APP_ROUTES, getDefaultRouteForRole } from "@/lib/constants/routes";
+import { getDefaultRouteForRole, getSafePostLoginRoute } from "@/lib/constants/routes";
 import { loginFormSchema } from "@/features/auth/schema";
 import { useLoginMutation } from "@/hooks/use-auth";
 import { useAuthStore } from "@/store/auth-store";
@@ -23,10 +23,23 @@ type LoginFormValues = z.infer<typeof loginFormSchema>;
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const setSession = useAuthStore((state) => state.setSession);
+  const { hasHydrated, isRestoringSession, setSession, user } = useAuthStore((state) => ({
+    hasHydrated: state.hasHydrated,
+    isRestoringSession: state.isRestoringSession,
+    setSession: state.setSession,
+    user: state.user,
+  }));
   const loginMutation = useLoginMutation();
   const reason = searchParams.get("reason");
   const redirect = searchParams.get("redirect");
+
+  useEffect(() => {
+    if (!hasHydrated || isRestoringSession || !user) {
+      return;
+    }
+
+    router.replace(getDefaultRouteForRole(user.role));
+  }, [hasHydrated, isRestoringSession, router, user]);
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginFormSchema),
@@ -40,10 +53,9 @@ export function LoginForm() {
   const onSubmit = form.handleSubmit(async (values) => {
     try {
       const response = await loginMutation.mutateAsync(values);
-      const redirectPath =
-        redirect && redirect !== APP_ROUTES.login ? redirect : getDefaultRouteForRole(response.user.role);
+      const redirectPath = getSafePostLoginRoute(response.user.role, redirect);
 
-      setSession(response.accessToken, response.user);
+      setSession(response.accessToken, response.user, response.tokenType);
       toast.success("Welcome back.");
 
       startTransition(() => {

@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 
 import { JitsiSessionEmbed } from "@/features/live-classes/components/jitsi-session-embed";
 import { LiveClassStatusBadge } from "@/features/live-classes/components/live-class-status-badge";
+import { RecordingLifecyclePanel } from "@/features/live-classes/components/recording-lifecycle-panel";
 import { RecordingStatusBadge } from "@/features/live-classes/components/recording-status-badge";
 import { useEndLiveClass, useLiveClass, useLiveClassMeeting, useStartLiveClass, useTeacherParticipantEvent } from "@/features/live-classes/hooks/use-live-classes";
 import type { LiveClassParticipantEvent, LiveClassRole } from "@/features/live-classes/types/live-class";
@@ -17,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { InlineError } from "@/components/ui/inline-error";
 import { PageHeader } from "@/components/ui/page-header";
+import { getApiErrorMessage } from "@/lib/api/axios";
 import { APP_ROUTES } from "@/lib/constants/routes";
 import { formatDateTime } from "@/lib/utils/format";
 
@@ -30,8 +32,9 @@ export function TeacherLiveClassSessionPage({ sessionId }: { sessionId: string }
   const assignmentsQuery = useTeacherAssignmentsQuery();
   const [showMeeting, setShowMeeting] = useState(false);
   const [participantCount, setParticipantCount] = useState<number | null>(null);
+  const [pollingInterval, setPollingInterval] = useState<number | false>(20_000);
   const jitsiApiRef = useRef<JitsiApiLike | null>(null);
-  const liveClassQuery = useLiveClass("teacher", sessionId);
+  const liveClassQuery = useLiveClass("teacher", sessionId, { refetchInterval: pollingInterval });
   const startMutation = useStartLiveClass();
   const endMutation = useEndLiveClass();
   const participantEventMutation = useTeacherParticipantEvent({ silent: true });
@@ -58,6 +61,15 @@ export function TeacherLiveClassSessionPage({ sessionId }: { sessionId: string }
     (liveClass?.status === "SCHEDULED" || liveClass?.status === "LIVE") &&
     Boolean(liveClass);
   const shouldShowMeeting = showMeeting || (liveClass?.status === "LIVE" && canOpenMeeting);
+
+  useEffect(() => {
+    if (!liveClass) {
+      return;
+    }
+
+    const nextInterval = liveClass.status === "LIVE" || liveClass.recordingStatus === "PROCESSING" ? 20_000 : false;
+    setPollingInterval((current) => (current === nextInterval ? current : nextInterval));
+  }, [liveClass]);
 
   useEffect(() => {
     if (!showMeeting && liveClass?.status === "LIVE" && canOpenMeeting) {
@@ -103,7 +115,7 @@ export function TeacherLiveClassSessionPage({ sessionId }: { sessionId: string }
       <Card className="space-y-4">
         <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ocean-600">Teacher live class</p>
         <h1 className="font-display text-4xl text-ink-900">Session unavailable</h1>
-        <InlineError message="We couldn't load this live class right now." />
+        <InlineError message={getApiErrorMessage(liveClassQuery.error, "We couldn't load this live class right now.")} />
         <Link href={APP_ROUTES.teacherLiveClasses}>
           <Button type="button" variant="outline">
             <ArrowLeft className="size-4" />
@@ -190,12 +202,16 @@ export function TeacherLiveClassSessionPage({ sessionId }: { sessionId: string }
             ) : null}
           </div>
         }
-        description="Start the session from the LMS first, then host the Jitsi meeting with recording enabled through backend-managed permissions."
+        description="Start the session from the LMS first, then host the Jitsi meeting through backend-managed permissions."
         eyebrow="Teacher workspace"
         title={liveClass.title}
       />
 
-      {meetingQuery.isError && shouldShowMeeting ? <InlineError message="Unable to load the secure Jitsi session payload." /> : null}
+      {meetingQuery.isError && shouldShowMeeting ? (
+        <InlineError message={getApiErrorMessage(meetingQuery.error, "Unable to load the secure Jitsi session payload.")} />
+      ) : null}
+
+      <RecordingLifecyclePanel liveClass={liveClass} onRefresh={() => liveClassQuery.refetch()} />
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_420px]">
         <div className="space-y-6">
@@ -245,7 +261,9 @@ export function TeacherLiveClassSessionPage({ sessionId }: { sessionId: string }
                 {liveClass.status === "LIVE"
                   ? "Your classroom is live. It opens automatically here so you can keep teaching without an extra join step."
                   : liveClass.status === "SCHEDULED"
-                    ? "Start the session when you're ready. Recording begins as the meeting opens and stops when the session ends."
+                    ? liveClass.autoRecordEnabled
+                      ? "Start the session when you're ready. Recording begins as the meeting opens and stops when the session ends."
+                      : "Start the session when you're ready. Recording is disabled for this class, so students should not expect playback later."
                     : liveClass.status === "COMPLETED"
                       ? "This live class has already been completed."
                       : liveClass.status === "CANCELLED"
@@ -278,7 +296,7 @@ export function TeacherLiveClassSessionPage({ sessionId }: { sessionId: string }
           <Card className="space-y-4">
             <div className="flex flex-wrap gap-2">
               <LiveClassStatusBadge status={liveClass.status} />
-              <RecordingStatusBadge status={liveClass.recordingStatus} />
+              {liveClass.autoRecordEnabled ? <RecordingStatusBadge status={liveClass.recordingStatus} /> : null}
             </div>
             <div className="grid gap-4 text-sm text-ink-500 sm:grid-cols-2">
               <MetadataItem label="Batch" value={liveClass.batch.name} />

@@ -75,6 +75,26 @@ function readNumber(value: Record<string, unknown>, keys: string[], fallback = 0
   return fallback;
 }
 
+function readOptionalNumber(value: Record<string, unknown>, keys: string[]) {
+  for (const key of keys) {
+    const candidate = value[key];
+
+    if (candidate === null) {
+      return null;
+    }
+
+    if (typeof candidate === "number" && Number.isFinite(candidate)) {
+      return candidate;
+    }
+
+    if (typeof candidate === "string" && candidate.trim() && Number.isFinite(Number(candidate))) {
+      return Number(candidate);
+    }
+  }
+
+  return undefined;
+}
+
 function readBoolean(value: Record<string, unknown>, keys: string[], fallback = false) {
   for (const key of keys) {
     const candidate = value[key];
@@ -196,6 +216,12 @@ export function mapLiveClassBase(payload: unknown): LiveClassSummaryResponse {
     actualEndAt: readNullableString(value, ["actualEndAt", "endedAt", "liveEndedAt"]) ?? null,
     status: parseLiveClassStatus(readString(value, ["status"], "SCHEDULED")),
     recordingStatus: parseRecordingStatus(readString(value, ["recordingStatus", "processingStatus"], "NOT_STARTED")),
+    recordingProcessingStartedAt: readNullableString(value, ["recordingProcessingStartedAt"]) ?? null,
+    recordingEstimatedAvailableAt: readNullableString(value, ["recordingEstimatedAvailableAt"]) ?? null,
+    recordingAvailabilityEtaSeconds: readOptionalNumber(value, ["recordingAvailabilityEtaSeconds"]) ?? null,
+    recordingProgressPercent: readOptionalNumber(value, ["recordingProgressPercent"]) ?? null,
+    recordingStatusMessage: readNullableString(value, ["recordingStatusMessage"]) ?? null,
+    recordingFailureReason: readNullableString(value, ["recordingFailureReason"]) ?? null,
     autoRecordEnabled: readBoolean(value, ["autoRecordEnabled", "recordingEnabled"], true),
     attendanceRequired: readBoolean(value, ["attendanceRequired"], true),
     participantCount: readNumber(value, ["participantCount"], 0) || null,
@@ -260,6 +286,7 @@ export function mapRecording(payload: unknown): RecordingResponse {
     recordingStartedAt: readNullableString(value, ["recordingStartedAt"]) ?? null,
     recordingEndedAt: readNullableString(value, ["recordingEndedAt"]) ?? null,
     status,
+    processingStatus: status,
     visibleToStudents: readBoolean(value, ["visibleToStudents"], true),
     createdAt: readNullableString(value, ["createdAt"]) ?? null,
     playbackReady: status === "AVAILABLE",

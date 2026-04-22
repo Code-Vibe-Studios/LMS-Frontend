@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, RefreshCcw } from "lucide-react";
 import { startTransition } from "react";
 import { useRouter } from "next/navigation";
 
 import { JitsiSessionEmbed } from "@/features/live-classes/components/jitsi-session-embed";
 import { LiveClassStatusBadge } from "@/features/live-classes/components/live-class-status-badge";
+import { RecordingLifecyclePanel } from "@/features/live-classes/components/recording-lifecycle-panel";
 import { RecordingStatusBadge } from "@/features/live-classes/components/recording-status-badge";
 import {
   useLiveClass,
@@ -21,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { InlineError } from "@/components/ui/inline-error";
 import { PageHeader } from "@/components/ui/page-header";
+import { getApiErrorMessage } from "@/lib/api/axios";
 import { APP_ROUTES } from "@/lib/constants/routes";
 
 export function StudentLiveClassSessionPage({ sessionId }: { sessionId: string }) {
@@ -28,8 +30,9 @@ export function StudentLiveClassSessionPage({ sessionId }: { sessionId: string }
   const assignmentsQuery = useStudentAssignmentsQuery();
   const joinedRef = useRef(false);
   const leftRef = useRef(false);
+  const [pollingInterval, setPollingInterval] = useState<number | false>(15_000);
   const liveClassQuery = useLiveClass("student", sessionId, {
-    refetchInterval: 15_000,
+    refetchInterval: pollingInterval,
   });
   const liveClass = liveClassQuery.data;
   const isAssignedToBatch = useMemo(() => {
@@ -50,6 +53,21 @@ export function StudentLiveClassSessionPage({ sessionId }: { sessionId: string }
   const joinMutation = useStudentJoinLiveClass();
   const leaveMutation = useStudentLeaveLiveClass();
   const canEnterMeeting = Boolean(meetingQuery.data?.canJoin);
+
+  useEffect(() => {
+    if (!liveClass) {
+      return;
+    }
+
+    const nextInterval =
+      liveClass.status === "SCHEDULED" || liveClass.status === "LIVE"
+        ? 15_000
+        : liveClass.recordingStatus === "PROCESSING"
+          ? 20_000
+          : false;
+
+    setPollingInterval((current) => (current === nextInterval ? current : nextInterval));
+  }, [liveClass]);
 
   async function markLeaveAndExit() {
     if (!joinedRef.current || leftRef.current) {
@@ -75,7 +93,7 @@ export function StudentLiveClassSessionPage({ sessionId }: { sessionId: string }
       <Card className="space-y-4">
         <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ocean-600">Student live class</p>
         <h1 className="font-display text-4xl text-ink-900">Session unavailable</h1>
-        <InlineError message="We couldn't load this live class right now." />
+        <InlineError message={getApiErrorMessage(liveClassQuery.error, "We couldn't load this live class right now.")} />
         <Link href={APP_ROUTES.studentLiveClasses}>
           <Button type="button" variant="outline">
             <ArrowLeft className="size-4" />
@@ -119,8 +137,15 @@ export function StudentLiveClassSessionPage({ sessionId }: { sessionId: string }
       />
 
       {meetingQuery.isError && liveClass.status === "LIVE" ? (
-        <InlineError message="Unable to load the secure meeting payload for this live class." />
+        <InlineError message={getApiErrorMessage(meetingQuery.error, "Unable to load the secure meeting payload for this live class.")} />
       ) : null}
+
+      <RecordingLifecyclePanel
+        liveClass={liveClass}
+        availableHref={liveClass.recordingStatus === "AVAILABLE" ? APP_ROUTES.studentRecordings : undefined}
+        availableLabel="Open recordings library"
+        onRefresh={() => liveClassQuery.refetch()}
+      />
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_420px]">
         <div className="space-y-6">
@@ -162,7 +187,9 @@ export function StudentLiveClassSessionPage({ sessionId }: { sessionId: string }
                   : liveClass.status === "LIVE" && !canEnterMeeting
                     ? "The session is marked live, but the meeting room is not ready for students yet. We’ll keep checking and open it here as soon as the teacher is fully inside."
                   : liveClass.status === "COMPLETED"
-                    ? "The teacher has already ended this class. If a recording is published later, it will appear in your recordings library."
+                    ? liveClass.autoRecordEnabled
+                      ? "The teacher has already ended this class. If a recording becomes available later, it will appear in your recordings library."
+                      : "The teacher has already ended this class. Recording was not enabled for this session."
                     : liveClass.status === "CANCELLED"
                       ? "Your institute cancelled this live class before it started."
                       : "The session is not currently available for student access."}
@@ -187,7 +214,7 @@ export function StudentLiveClassSessionPage({ sessionId }: { sessionId: string }
           <Card className="space-y-4">
             <div className="flex flex-wrap gap-2">
               <LiveClassStatusBadge status={liveClass.status} />
-              <RecordingStatusBadge status={liveClass.recordingStatus} />
+              {liveClass.autoRecordEnabled ? <RecordingStatusBadge status={liveClass.recordingStatus} /> : null}
             </div>
             <div className="grid gap-4 text-sm text-ink-500 sm:grid-cols-2">
               <MetadataItem label="Batch" value={liveClass.batch.name} />

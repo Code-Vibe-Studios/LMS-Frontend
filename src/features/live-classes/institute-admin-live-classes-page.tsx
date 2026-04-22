@@ -9,6 +9,7 @@ import { useCancelLiveClass, useEndLiveClass, useLiveClasses } from "@/features/
 import { Button } from "@/components/ui/button";
 import { InlineError } from "@/components/ui/inline-error";
 import { PageHeader } from "@/components/ui/page-header";
+import { getApiErrorMessage } from "@/lib/api/axios";
 import { APP_ROUTES } from "@/lib/constants/routes";
 
 export function InstituteAdminLiveClassesPage() {
@@ -32,7 +33,9 @@ export function InstituteAdminLiveClassesPage() {
         title="Live classes"
       />
 
-      {liveClassesQuery.isError ? <InlineError message="Unable to load live classes right now." /> : null}
+      {liveClassesQuery.isError ? (
+        <InlineError message={getApiErrorMessage(liveClassesQuery.error, "Unable to load live classes right now.")} />
+      ) : null}
 
       <LiveClassesList
         emptyDescription="Scheduled and completed live classes will appear here once your institute begins hosting them."

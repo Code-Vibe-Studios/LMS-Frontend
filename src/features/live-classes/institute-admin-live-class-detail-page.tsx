@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { ArrowLeft, Square, XCircle } from "lucide-react";
 import { startTransition } from "react";
 import { useRouter } from "next/navigation";
 
 import { AttendanceDownloadButton } from "@/features/live-classes/components/attendance-download-button";
 import { LiveClassStatusBadge } from "@/features/live-classes/components/live-class-status-badge";
+import { RecordingLifecyclePanel } from "@/features/live-classes/components/recording-lifecycle-panel";
 import { RecordingStatusBadge } from "@/features/live-classes/components/recording-status-badge";
 import { useCancelLiveClass, useEndLiveClass, useLiveClass } from "@/features/live-classes/hooks/use-live-classes";
 import { formatLiveClassWindow } from "@/features/live-classes/utils/live-class-format";
@@ -14,15 +16,26 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { InlineError } from "@/components/ui/inline-error";
 import { PageHeader } from "@/components/ui/page-header";
+import { getApiErrorMessage } from "@/lib/api/axios";
 import { APP_ROUTES } from "@/lib/constants/routes";
 import { formatDateTime } from "@/lib/utils/format";
 
 export function InstituteAdminLiveClassDetailPage({ sessionId }: { sessionId: string }) {
   const router = useRouter();
-  const liveClassQuery = useLiveClass("institute-admin", sessionId);
+  const [pollingInterval, setPollingInterval] = useState<number | false>(20_000);
+  const liveClassQuery = useLiveClass("institute-admin", sessionId, { refetchInterval: pollingInterval });
   const cancelMutation = useCancelLiveClass();
   const endMutation = useEndLiveClass();
   const liveClass = liveClassQuery.data;
+
+  useEffect(() => {
+    if (!liveClass) {
+      return;
+    }
+
+    const nextInterval = liveClass.status === "LIVE" || liveClass.recordingStatus === "PROCESSING" ? 20_000 : false;
+    setPollingInterval((current) => (current === nextInterval ? current : nextInterval));
+  }, [liveClass]);
 
   if (liveClassQuery.isLoading && !liveClass) {
     return <div className="h-[620px] animate-pulse rounded-[32px] bg-ink-50" />;
@@ -33,7 +46,7 @@ export function InstituteAdminLiveClassDetailPage({ sessionId }: { sessionId: st
       <Card className="space-y-4">
         <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ocean-600">Live class</p>
         <h1 className="font-display text-4xl text-ink-900">Session unavailable</h1>
-        <InlineError message="We couldn't load this live class right now." />
+        <InlineError message={getApiErrorMessage(liveClassQuery.error, "We couldn't load this live class right now.")} />
         <Link href={APP_ROUTES.adminLiveClasses}>
           <Button type="button" variant="outline">
             <ArrowLeft className="size-4" />
@@ -95,11 +108,13 @@ export function InstituteAdminLiveClassDetailPage({ sessionId }: { sessionId: st
         title={liveClass.title}
       />
 
+      <RecordingLifecyclePanel liveClass={liveClass} onRefresh={() => liveClassQuery.refetch()} />
+
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_420px]">
         <Card className="space-y-5">
           <div className="flex flex-wrap gap-2">
             <LiveClassStatusBadge status={liveClass.status} />
-            <RecordingStatusBadge status={liveClass.recordingStatus} />
+            {liveClass.autoRecordEnabled ? <RecordingStatusBadge status={liveClass.recordingStatus} /> : null}
           </div>
           <p className="text-sm leading-7 text-ink-500">{liveClass.description}</p>
           <div className="grid gap-4 text-sm text-ink-500 sm:grid-cols-2">
