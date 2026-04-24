@@ -7,7 +7,7 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { useAuthStore } from "@/store/auth-store";
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { user } = useAuthStore();
+  const user = useAuthStore((state) => state.user);
 
   if (!user) {
     return <>{children}</>;

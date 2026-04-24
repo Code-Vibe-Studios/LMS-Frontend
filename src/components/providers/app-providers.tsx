@@ -39,7 +39,13 @@ function SessionAuthBootstrap() {
   const pathname = usePathname();
   const router = useRouter();
   const restoreAttemptTokenRef = useRef<string | null>(null);
-  const { clearSession, finishSessionRestore, hasHydrated, isRestoringSession, setSession, token, tokenType } = useAuthStore();
+  const clearSession = useAuthStore((state) => state.clearSession);
+  const finishSessionRestore = useAuthStore((state) => state.finishSessionRestore);
+  const hasHydrated = useAuthStore((state) => state.hasHydrated);
+  const isRestoringSession = useAuthStore((state) => state.isRestoringSession);
+  const setSession = useAuthStore((state) => state.setSession);
+  const token = useAuthStore((state) => state.token);
+  const tokenType = useAuthStore((state) => state.tokenType);
 
   useEffect(() => {
     if (!token) {
@@ -94,7 +100,9 @@ function SessionAuthBootstrap() {
 
 function SessionQuerySync() {
   const queryClient = useQueryClient();
-  const { hasHydrated, token, user } = useAuthStore();
+  const hasHydrated = useAuthStore((state) => state.hasHydrated);
+  const token = useAuthStore((state) => state.token);
+  const user = useAuthStore((state) => state.user);
   const previousSessionKeyRef = useRef<string | null>(null);
   const sessionKey = hasHydrated && token && user ? `${user.id}:${user.role}:${token}` : "anonymous";
 
