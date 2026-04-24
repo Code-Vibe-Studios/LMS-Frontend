@@ -15,7 +15,7 @@ export function StudentCoursesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Open each course or batch through the student workspace and access protected content only through backend-issued URLs."
+        description="Open assigned courses and batches through your student workspace with secure access to protected content."
         eyebrow="Student workspace"
         title="My courses"
       />
@@ -48,7 +48,7 @@ export function StudentCoursesPage() {
                         <div>
                           <p className="font-semibold text-ink-900">{batch.name}</p>
                           <p className="mt-1 text-sm text-ink-500">
-                            {batch.startDate && batch.endDate ? `${batch.startDate} to ${batch.endDate}` : "Batch schedule provided by backend"}
+                            {batch.startDate && batch.endDate ? `${batch.startDate} to ${batch.endDate}` : "Schedule to be announced"}
                           </p>
                         </div>
                         <span className="rounded-full bg-ocean-100 px-3 py-1 text-xs font-semibold text-ocean-600">Open content</span>

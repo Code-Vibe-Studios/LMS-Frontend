@@ -37,8 +37,8 @@ export function PdfViewerActionCard({
         <h3 className="mt-2 text-2xl font-semibold text-ink-900">{title}</h3>
         <p className="mt-2 text-sm leading-6 text-ink-500">
           {type === "IMAGE"
-            ? "Images open with short-lived backend-issued URLs and can be previewed before you open them in a new tab."
-            : "Documents are opened using short-lived backend-issued URLs. Refresh access whenever the link expires."}
+            ? "Images open through secure, time-limited access and can be previewed before you open them in a new tab."
+            : "Documents open through secure, time-limited access. Refresh access whenever the link expires."}
         </p>
       </div>
 
@@ -51,9 +51,9 @@ export function PdfViewerActionCard({
       <div className="rounded-[28px] border border-ink-100 bg-ocean-50 px-5 py-5 text-sm text-ocean-600">
         <p className="font-semibold">Current secure link</p>
         <p className="mt-2 text-ink-900">{fileName}</p>
-        <p className="mt-2 break-all text-ink-500">{accessUrl ?? "Waiting for backend access URL."}</p>
+        <p className="mt-2 break-all text-ink-500">{accessUrl ?? "Preparing secure access."}</p>
         <p className="mt-3 text-xs uppercase tracking-[0.16em] text-ink-400">
-          Expires {expiresAt ? formatContentAccessExpiry(expiresAt) : "when the backend marks it invalid"}
+          Expires {expiresAt ? formatContentAccessExpiry(expiresAt) : "when secure access expires"}
         </p>
       </div>
 
@@ -68,7 +68,7 @@ export function PdfViewerActionCard({
         </Button>
         <Button type="button" variant="ghost" onClick={onRefresh}>
           <RefreshCcw className="size-4" />
-          Refresh access URL
+          Refresh secure access
         </Button>
       </div>
     </Card>

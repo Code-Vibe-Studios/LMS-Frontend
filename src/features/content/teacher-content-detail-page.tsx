@@ -106,7 +106,7 @@ export function TeacherContentDetailPage({
       <Card className="space-y-4">
         <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ocean-600">Teacher content</p>
         <h1 className="font-display text-4xl text-ink-900">Content unavailable</h1>
-        <InlineError message="We couldn't load this content item. It may no longer exist or the backend request failed." />
+        <InlineError message="We couldn't load this content item. It may no longer exist or access may have changed." />
         <Link
           className="inline-flex items-center gap-2 rounded-full bg-ink-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-ink-700"
           href={APP_ROUTES.teacherContent}
@@ -133,7 +133,7 @@ export function TeacherContentDetailPage({
               <Link href={APP_ROUTES.teacherContentEdit(content.id)}>
                 <Button type="button" variant="secondary">
                   <FilePenLine className="size-4" />
-                  Edit metadata
+                  Edit details
                 </Button>
               </Link>
             ) : (
@@ -146,7 +146,7 @@ export function TeacherContentDetailPage({
             )}
           </div>
         }
-        description="Review content metadata, inspect the preview surface, and manage publication state without exposing storage secrets."
+        description="Review content details, inspect the preview, and manage publication state without exposing storage details."
         eyebrow="Teacher workspace"
         title={mode === "edit" ? "Edit content" : "Content details"}
       />

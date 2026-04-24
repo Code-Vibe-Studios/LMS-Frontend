@@ -155,7 +155,7 @@ export function TeacherContentListPage() {
             emptyDescription={
               search || courseId || batchId || status !== "ALL" || contentType !== "ALL"
                 ? "Try clearing one or more filters to see more teacher content."
-                : "Uploaded drafts and published items will appear here as soon as the backend completes the content workflow."
+                : "Uploaded drafts and published items will appear here after processing completes."
             }
             emptyTitle={
               search || courseId || batchId || status !== "ALL" || contentType !== "ALL"

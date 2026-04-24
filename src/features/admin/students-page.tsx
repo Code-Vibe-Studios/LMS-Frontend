@@ -144,20 +144,20 @@ export function StudentsPage() {
           <form className="mt-6 space-y-4" onSubmit={onSubmit}>
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField label="First name" required error={form.formState.errors.firstName?.message}>
-                <Input placeholder="Rahul" {...form.register("firstName")} />
+                <Input placeholder="Aarav" {...form.register("firstName")} />
               </FormField>
               <FormField label="Last name" required error={form.formState.errors.lastName?.message}>
-                <Input placeholder="Kumar" {...form.register("lastName")} />
+                <Input placeholder="Mehta" {...form.register("lastName")} />
               </FormField>
             </div>
             <FormField label="Email" required error={form.formState.errors.email?.message}>
-              <Input placeholder="rahul@abc.com" {...form.register("email")} />
+              <Input placeholder="student@institute.edu" {...form.register("email")} />
             </FormField>
             <FormField label="Phone" required error={form.formState.errors.phone?.message}>
               <Input placeholder="9999999999" {...form.register("phone")} />
             </FormField>
             <FormField label="Temporary password" required error={form.formState.errors.password?.message}>
-              <Input type="password" placeholder="Student@123" {...form.register("password")} />
+              <Input type="password" placeholder="Create a secure password" {...form.register("password")} />
             </FormField>
             <FormField label="Status" required error={form.formState.errors.status?.message}>
               <Select {...form.register("status")}>

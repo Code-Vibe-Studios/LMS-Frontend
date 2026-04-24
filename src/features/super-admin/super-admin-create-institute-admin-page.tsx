@@ -124,19 +124,19 @@ export function SuperAdminCreateInstituteAdminPage() {
         <form className="space-y-5" onSubmit={onSubmit}>
           <div className="grid gap-5 md:grid-cols-2">
             <FormField label="First name" required error={form.formState.errors.firstName?.message}>
-              <Input placeholder="John" {...form.register("firstName")} />
+              <Input placeholder="Priya" {...form.register("firstName")} />
             </FormField>
             <FormField label="Last name" required error={form.formState.errors.lastName?.message}>
-              <Input placeholder="Doe" {...form.register("lastName")} />
+              <Input placeholder="Singh" {...form.register("lastName")} />
             </FormField>
             <FormField label="Email" required error={form.formState.errors.email?.message}>
-              <Input placeholder="john@abc.com" type="email" {...form.register("email")} />
+              <Input placeholder="admin@northstar.edu" type="email" {...form.register("email")} />
             </FormField>
             <FormField label="Phone" required error={form.formState.errors.phone?.message}>
               <Input placeholder="9999999999" {...form.register("phone")} />
             </FormField>
             <FormField label="Password" required error={form.formState.errors.password?.message}>
-              <Input placeholder="Admin@123" type="password" {...form.register("password")} />
+              <Input placeholder="Create a secure password" type="password" {...form.register("password")} />
             </FormField>
             <FormField label="Confirm password" required error={form.formState.errors.confirmPassword?.message}>
               <Input placeholder="Re-enter password" type="password" {...form.register("confirmPassword")} />

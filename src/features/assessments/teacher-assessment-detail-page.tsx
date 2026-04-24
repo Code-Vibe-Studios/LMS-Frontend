@@ -55,7 +55,7 @@ export function TeacherAssessmentDetailPage({ assessmentId }: { assessmentId: nu
       <Card className="space-y-4">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ocean-600">Teacher assessment</p>
         <h1 className="font-display text-4xl text-ink-900">Assessment unavailable</h1>
-        <InlineError message="We couldn't load this assessment. It may no longer exist or the backend request failed." />
+        <InlineError message="We couldn't load this assessment. It may no longer exist or access may have changed." />
         <Link href={APP_ROUTES.teacherAssessments}>
           <Button type="button" variant="outline">
             <ArrowLeft className="size-4" />

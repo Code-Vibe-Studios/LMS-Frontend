@@ -34,7 +34,7 @@ export function SecureVideoPlayer({
 
     if (!hasRetriedRef.current) {
       hasRetriedRef.current = true;
-      setPlayerError("The playback URL may have expired. Refreshing access.");
+      setPlayerError("Playback access may have expired. Refreshing access.");
 
       try {
         await onRefreshAccessUrl();

@@ -198,7 +198,7 @@ export function CoursesPage() {
             {editingCourse ? "Update catalog details" : "Add a new course"}
           </h2>
           <p className="mt-2 text-sm leading-6 text-ink-500">
-            Keep the learning catalog consistent with strong metadata and a clear publish state.
+            Keep the learning catalog consistent with clear details and a reliable publish state.
           </p>
 
           <form className="mt-6 space-y-4" onSubmit={onSubmit}>
@@ -209,10 +209,10 @@ export function CoursesPage() {
               <Input placeholder="Programming" {...form.register("category")} />
             </FormField>
             <FormField label="Description" required error={form.formState.errors.description?.message}>
-              <Textarea placeholder="Complete backend development program" {...form.register("description")} />
+              <Textarea placeholder="Complete full-stack training program" {...form.register("description")} />
             </FormField>
-            <FormField label="Thumbnail URL" error={form.formState.errors.thumbnailUrl?.message}>
-              <Input placeholder="https://cdn.example.com/course/spring-boot.png" {...form.register("thumbnailUrl")} />
+            <FormField label="Thumbnail link" error={form.formState.errors.thumbnailUrl?.message}>
+              <Input placeholder="https://assets.your-institute.edu/course-cover.png" {...form.register("thumbnailUrl")} />
             </FormField>
             <FormField label="Status" required error={form.formState.errors.status?.message}>
               <Select {...form.register("status")}>

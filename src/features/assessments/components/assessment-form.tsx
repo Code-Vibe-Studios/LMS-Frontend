@@ -102,7 +102,7 @@ export function AssessmentForm({
 
       {immutableSectionsLocked ? (
         <div className="rounded-[24px] border border-sand-200 bg-sand-50 px-5 py-4 text-sm leading-6 text-ocean-600">
-          Published assessments can keep metadata and question context visible, but immutable scheduling and allocation fields are locked by lifecycle rules.
+          Published assessments keep details and question context visible, while scheduling and allocation fields remain locked by lifecycle rules.
         </div>
       ) : null}
 

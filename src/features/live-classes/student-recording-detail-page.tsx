@@ -54,13 +54,13 @@ export function StudentRecordingDetailPage({ recordingId }: { recordingId: strin
             </Button>
           </Link>
         }
-        description="Recordings are streamed through short-lived backend playback URLs and intentionally avoid obvious download controls."
+        description="Recordings stream through secure, time-limited playback access with download controls disabled."
         eyebrow="Student workspace"
         title={recording.sessionTitle}
       />
 
       {playbackUrlQuery.isError ? (
-        <InlineError message={getApiErrorMessage(playbackUrlQuery.error, "Unable to fetch a fresh playback URL right now.")} />
+        <InlineError message={getApiErrorMessage(playbackUrlQuery.error, "Unable to prepare fresh playback access right now.")} />
       ) : null}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_420px]">
@@ -84,7 +84,7 @@ export function StudentRecordingDetailPage({ recordingId }: { recordingId: strin
               </h3>
               <p className="text-sm leading-6 text-ink-500">
                 {recording.status === "FAILED"
-                  ? "The backend could not finalize this recording for playback."
+                  ? "This recording could not be finalized for playback."
                   : !recording.visibleToStudents
                     ? "Your institute has not released this recording to students."
                     : "Your institute is still finalizing the session capture. Check back in a little while."}

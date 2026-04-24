@@ -202,13 +202,13 @@ export function TeacherLiveClassSessionPage({ sessionId }: { sessionId: string }
             ) : null}
           </div>
         }
-        description="Start the session from the LMS first, then host the Jitsi meeting through backend-managed permissions."
+        description="Start the session from the LMS first, then host the live classroom with the permissions assigned to this batch."
         eyebrow="Teacher workspace"
         title={liveClass.title}
       />
 
       {meetingQuery.isError && shouldShowMeeting ? (
-        <InlineError message={getApiErrorMessage(meetingQuery.error, "Unable to load the secure Jitsi session payload.")} />
+        <InlineError message={getApiErrorMessage(meetingQuery.error, "Unable to load the secure live classroom.")} />
       ) : null}
 
       <RecordingLifecyclePanel liveClass={liveClass} onRefresh={() => liveClassQuery.refetch()} />

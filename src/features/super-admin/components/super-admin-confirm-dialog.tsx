@@ -52,7 +52,7 @@ export function SuperAdminConfirmDialog({
             : "rounded-[24px] border border-ocean-200 bg-ocean-50 px-5 py-5 text-sm leading-6 text-ocean-600"
         }
       >
-        This action updates institute access immediately after the backend confirms the change.
+        This action updates institute access after the change is confirmed.
       </div>
     </Modal>
   );

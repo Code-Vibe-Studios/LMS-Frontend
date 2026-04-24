@@ -100,7 +100,7 @@ export function AdminDashboardPage() {
             },
           ]}
           description="The latest cohort activity across your institute."
-          emptyDescription="Newly created batches will appear here as soon as the backend returns them."
+          emptyDescription="Newly created batches will appear here after they are available in your institute workspace."
           emptyTitle="No recent batches yet"
           isLoading={summaryQuery.isLoading}
           rows={summary?.recentBatches ?? []}
@@ -136,7 +136,7 @@ export function AdminDashboardPage() {
             },
           ]}
           description="Fresh catalog changes and course publication state."
-          emptyDescription="New or edited courses will appear here once the catalog API returns them."
+          emptyDescription="New or edited courses will appear here after catalog updates are saved."
           emptyTitle="No recent courses yet"
           isLoading={summaryQuery.isLoading}
           rows={summary?.recentCourses ?? []}

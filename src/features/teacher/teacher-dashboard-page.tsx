@@ -59,7 +59,7 @@ export function TeacherDashboardPage() {
           },
         ]}
         description="All active and upcoming batches currently mapped to your account."
-        emptyDescription="Assigned batches from the backend will appear here when available."
+        emptyDescription="Assigned batches will appear here when your institute links them to your profile."
         emptyTitle="No assigned batches yet"
         isLoading={dashboardQuery.isLoading}
         rows={summary?.assignedBatches ?? []}

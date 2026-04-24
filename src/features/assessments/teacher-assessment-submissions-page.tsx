@@ -144,7 +144,7 @@ export function TeacherAssessmentSubmissionsPage({ assessmentId }: { assessmentI
 
       <AssessmentConfirmDialog
         confirmLabel="Release results"
-        description="Students will be able to open their results as soon as the backend confirms the release."
+        description="Students will be able to open their results once the release is complete."
         isLoading={releaseResultsMutation.isPending}
         open={showReleaseDialog}
         title="Release results for this assessment?"

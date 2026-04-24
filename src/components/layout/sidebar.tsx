@@ -36,7 +36,7 @@ export function Sidebar({ role }: { role: UserRole }) {
   return (
     <aside className="surface-card w-full rounded-[32px] border border-white/60 px-5 py-6 lg:sticky lg:top-6 lg:w-72 lg:self-start">
       <div className="rounded-[28px] bg-ink-900 px-5 py-6 text-white">
-        <p className="text-xs font-semibold uppercase tracking-[0.24em] text-white/60">LMS Phase 4</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.24em] text-white/60">LMS Control Center</p>
         <h2 className="mt-3 font-display text-3xl leading-tight">
           {role === "SUPER_ADMIN" ? "Platform Control Center" : "Institute Control Center"}
         </h2>

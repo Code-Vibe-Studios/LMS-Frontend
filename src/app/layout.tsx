@@ -7,7 +7,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "LMS Control Center",
-  description: "Multi-tenant LMS frontend for institute admins, teachers, and students.",
+  description: "Secure multi-institute learning management platform.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
