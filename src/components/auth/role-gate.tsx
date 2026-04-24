@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import type { ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 import { getDefaultRouteForRole, APP_ROUTES } from "@/lib/constants/routes";
 import { useAuthStore } from "@/store/auth-store";
@@ -15,6 +15,7 @@ export function RoleGate({
   allowedRoles: UserRole[];
   children: ReactNode;
 }) {
+  const pathname = usePathname();
   const router = useRouter();
   const { hasHydrated, isRestoringSession, user } = useAuthStore();
 
@@ -24,14 +25,20 @@ export function RoleGate({
     }
 
     if (!user) {
-      router.replace(APP_ROUTES.login);
+      if (pathname !== APP_ROUTES.login) {
+        router.replace(APP_ROUTES.login);
+      }
       return;
     }
 
     if (!allowedRoles.includes(user.role)) {
-      router.replace(getDefaultRouteForRole(user.role));
+      const fallbackRoute = getDefaultRouteForRole(user.role);
+
+      if (pathname !== fallbackRoute) {
+        router.replace(fallbackRoute);
+      }
     }
-  }, [allowedRoles, hasHydrated, isRestoringSession, router, user]);
+  }, [allowedRoles, hasHydrated, isRestoringSession, pathname, router, user]);
 
   if (!hasHydrated || isRestoringSession || !user || !allowedRoles.includes(user.role)) {
     return (

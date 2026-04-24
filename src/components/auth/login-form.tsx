@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { startTransition, useEffect } from "react";
 import { useForm } from "react-hook-form";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { z } from "zod";
 
@@ -21,6 +21,7 @@ import { useAuthStore } from "@/store/auth-store";
 type LoginFormValues = z.infer<typeof loginFormSchema>;
 
 export function LoginForm() {
+  const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { hasHydrated, isRestoringSession, setSession, user } = useAuthStore((state) => ({
@@ -38,8 +39,12 @@ export function LoginForm() {
       return;
     }
 
-    router.replace(getDefaultRouteForRole(user.role));
-  }, [hasHydrated, isRestoringSession, router, user]);
+    const nextRoute = getDefaultRouteForRole(user.role);
+
+    if (pathname !== nextRoute) {
+      router.replace(nextRoute);
+    }
+  }, [hasHydrated, isRestoringSession, pathname, router, user]);
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginFormSchema),

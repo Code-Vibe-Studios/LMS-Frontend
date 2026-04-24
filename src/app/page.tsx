@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 import { getDefaultRouteForRole } from "@/lib/constants/routes";
 import { useAuthStore } from "@/store/auth-store";
 
 export default function HomePage() {
+  const pathname = usePathname();
   const router = useRouter();
   const { hasHydrated, isRestoringSession, user } = useAuthStore();
 
@@ -15,8 +16,12 @@ export default function HomePage() {
       return;
     }
 
-    router.replace(getDefaultRouteForRole(user?.role));
-  }, [hasHydrated, isRestoringSession, router, user?.role]);
+    const nextRoute = getDefaultRouteForRole(user?.role);
+
+    if (pathname !== nextRoute) {
+      router.replace(nextRoute);
+    }
+  }, [hasHydrated, isRestoringSession, pathname, router, user?.role]);
 
   return (
     <main className="flex min-h-screen items-center justify-center px-6">
