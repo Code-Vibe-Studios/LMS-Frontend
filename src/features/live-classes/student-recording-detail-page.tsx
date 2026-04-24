@@ -17,7 +17,7 @@ import { useAuthStore } from "@/store/auth-store";
 import { formatDateTime } from "@/lib/utils/format";
 
 export function StudentRecordingDetailPage({ recordingId }: { recordingId: string }) {
-  const { user } = useAuthStore();
+  const user = useAuthStore((state) => state.user);
   const recordingQuery = useRecording(recordingId);
   const recording = recordingQuery.data;
   const playbackUrlQuery = usePlaybackUrl(recordingId, Boolean(recording?.playbackReady && recording?.visibleToStudents));

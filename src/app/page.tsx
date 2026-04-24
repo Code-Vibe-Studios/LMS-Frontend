@@ -9,7 +9,9 @@ import { useAuthStore } from "@/store/auth-store";
 export default function HomePage() {
   const pathname = usePathname();
   const router = useRouter();
-  const { hasHydrated, isRestoringSession, user } = useAuthStore();
+  const hasHydrated = useAuthStore((state) => state.hasHydrated);
+  const isRestoringSession = useAuthStore((state) => state.isRestoringSession);
+  const user = useAuthStore((state) => state.user);
 
   useEffect(() => {
     if (!hasHydrated || isRestoringSession) {

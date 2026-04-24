@@ -24,12 +24,10 @@ export function LoginForm() {
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { hasHydrated, isRestoringSession, setSession, user } = useAuthStore((state) => ({
-    hasHydrated: state.hasHydrated,
-    isRestoringSession: state.isRestoringSession,
-    setSession: state.setSession,
-    user: state.user,
-  }));
+  const hasHydrated = useAuthStore((state) => state.hasHydrated);
+  const isRestoringSession = useAuthStore((state) => state.isRestoringSession);
+  const setSession = useAuthStore((state) => state.setSession);
+  const user = useAuthStore((state) => state.user);
   const loginMutation = useLoginMutation();
   const reason = searchParams.get("reason");
   const redirect = searchParams.get("redirect");

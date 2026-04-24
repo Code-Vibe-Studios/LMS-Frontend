@@ -29,7 +29,8 @@ const navIcons = {
 export function Sidebar({ role }: { role: UserRole }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, clearSession } = useAuthStore();
+  const user = useAuthStore((state) => state.user);
+  const clearSession = useAuthStore((state) => state.clearSession);
   const navItems = SIDEBAR_NAV_ITEMS.filter((item) => item.roles.includes(role));
 
   return (
