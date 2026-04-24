@@ -81,10 +81,10 @@ export function useUpdateTeacherContentMutation() {
       }
       invalidateTeacherContentCaches(queryClient);
       invalidateStudentContentQueries(queryClient);
-      toast.success("Content metadata updated.");
+      toast.success("Content details updated.");
     },
     onError: (error) => {
-      toast.error(getApiErrorMessage(error, "Unable to update content metadata."));
+      toast.error(getApiErrorMessage(error, "Unable to update content details."));
     },
   });
 }
@@ -221,7 +221,7 @@ export function useTeacherContentUploadMutation() {
       setUploadState({
         phase: "initiating",
         progress: 0,
-        message: "Requesting a secure upload URL.",
+        message: "Preparing secure upload access.",
       });
 
       const init = await teacherContentApi.uploadInit({
@@ -258,7 +258,7 @@ export function useTeacherContentUploadMutation() {
         ...previous,
         phase: "finalizing",
         progress: 100,
-        message: "Finalizing upload with the backend.",
+        message: "Finalizing upload and saving content details.",
       }));
 
       if (!init.contentId) {

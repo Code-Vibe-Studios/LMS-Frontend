@@ -65,7 +65,7 @@ export function StudentBatchContentPage({ batchId }: { batchId: number }) {
             </Button>
           </Link>
         }
-        description="Browse published videos, images, and documents for this batch. Content remains protected until the backend grants short-lived access."
+        description="Browse published videos, images, and documents for this batch. Each item opens through secure, time-limited access."
         eyebrow="Student workspace"
         title={selectedBatch ? `${selectedBatch.name} content` : "Batch content"}
       />

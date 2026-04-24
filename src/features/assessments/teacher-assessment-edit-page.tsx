@@ -56,7 +56,7 @@ export function TeacherAssessmentEditPage({ assessmentId }: { assessmentId: numb
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Update editable assessment metadata and question content while respecting the current lifecycle rules."
+        description="Update editable assessment details and question content while respecting the current lifecycle rules."
         eyebrow="Teacher workspace"
         title="Edit assessment"
       />

@@ -106,7 +106,7 @@ export function RecordingLifecyclePanel({
         </div>
         <div className="flex items-start gap-3 rounded-[24px] border border-danger-500/15 bg-white/70 px-4 py-4 text-sm text-danger-500">
           <CircleAlert className="mt-0.5 size-4 shrink-0" />
-          <span>{liveClass.recordingFailureReason ?? "The backend could not finish processing this recording."}</span>
+          <span>{liveClass.recordingFailureReason ?? "This recording could not finish processing."}</span>
         </div>
       </Card>
     );

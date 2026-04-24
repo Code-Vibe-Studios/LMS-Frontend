@@ -55,9 +55,9 @@ export function ContentPreviewCard({
               ) : (
                 <FileText className="mx-auto size-12 text-white/80" />
               )}
-              <p className="mt-4 text-lg font-semibold">Preview becomes available when the backend exposes a secure URL</p>
+              <p className="mt-4 text-lg font-semibold">Preview becomes available when secure access is ready</p>
               <p className="mt-2 text-sm text-white/70">
-                The frontend will never derive storage access on its own. It only uses backend-approved links when present.
+                Protected files are opened only through secure links approved for this content item.
               </p>
             </div>
           </div>
@@ -79,8 +79,8 @@ export function ContentPreviewCard({
             <MetadataItem label="Bucket" value={content.storage.bucketName ?? "—"} />
             <MetadataItem label="ETag" value={content.storage.etag ?? "—"} />
             <MetadataItem label="Provider" value={content.storage.provider ?? "—"} />
-            <MetadataItem label="Signed URL" value={content.storage.signedUrl ?? "—"} />
-            <MetadataItem label="Public URL" value={content.storage.publicUrl ?? "—"} />
+            <MetadataItem label="Signed link" value={content.storage.signedUrl ?? "—"} />
+            <MetadataItem label="Public link" value={content.storage.publicUrl ?? "—"} />
           </div>
         </div>
       ) : null}

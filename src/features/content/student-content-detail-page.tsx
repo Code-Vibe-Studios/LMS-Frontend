@@ -128,13 +128,13 @@ export function StudentContentDetailPage({ contentId }: { contentId: number }) {
             </Button>
           </Link>
         }
-        description="This view requests a short-lived access URL from the backend before opening any protected learning asset."
+        description="Protected learning assets open through secure, time-limited access."
         eyebrow="Student workspace"
         title={content.title}
       />
 
-      {contentQuery.isError ? <InlineError message="Unable to load content metadata." /> : null}
-      {accessUrlQuery.isError ? <InlineError message="Unable to fetch a secure content access URL right now." /> : null}
+      {contentQuery.isError ? <InlineError message="Unable to load content details right now." /> : null}
+      {accessUrlQuery.isError ? <InlineError message="Unable to prepare secure content access right now." /> : null}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_420px]">
         <div className="space-y-6">

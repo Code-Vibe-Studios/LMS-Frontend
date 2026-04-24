@@ -68,13 +68,13 @@ export function SuperAdminCreateInstitutePage() {
         <form className="space-y-5" onSubmit={onSubmit}>
           <div className="grid gap-5 md:grid-cols-2">
             <FormField label="Institute name" required error={form.formState.errors.name?.message}>
-              <Input placeholder="ABC Institute" {...form.register("name")} />
+              <Input placeholder="Northstar Learning Institute" {...form.register("name")} />
             </FormField>
             <FormField label="Institute code" required error={form.formState.errors.code?.message}>
-              <Input placeholder="ABC001" {...form.register("code")} />
+              <Input placeholder="NSL001" {...form.register("code")} />
             </FormField>
             <FormField label="Institute email" required error={form.formState.errors.email?.message}>
-              <Input placeholder="contact@abc.com" type="email" {...form.register("email")} />
+              <Input placeholder="contact@northstar.edu" type="email" {...form.register("email")} />
             </FormField>
             <FormField label="Phone" required error={form.formState.errors.phone?.message}>
               <Input placeholder="9876543210" {...form.register("phone")} />

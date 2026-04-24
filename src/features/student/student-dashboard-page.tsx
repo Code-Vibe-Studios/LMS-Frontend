@@ -53,7 +53,7 @@ export function StudentDashboardPage() {
             },
           ]}
           description="Courses currently assigned to you through your batches."
-          emptyDescription="Assigned courses will show up here once they are provisioned in the backend."
+          emptyDescription="Assigned courses will appear here after your institute links them to your batches."
           emptyTitle="No assigned courses yet"
           isLoading={dashboardQuery.isLoading}
           rows={summary?.assignedCourses ?? []}

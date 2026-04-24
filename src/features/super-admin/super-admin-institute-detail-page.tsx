@@ -61,7 +61,7 @@ export function SuperAdminInstituteDetailPage({ instituteId }: { instituteId: st
         <PageHeader
           eyebrow="Super Admin"
           title="Institute details"
-          description="Loading institute metadata and access status."
+          description="Loading institute details and access status."
         />
         <Card className="bg-white/90">
           <p className="text-sm text-ink-500">Fetching institute details...</p>
@@ -75,7 +75,7 @@ export function SuperAdminInstituteDetailPage({ instituteId }: { instituteId: st
       <PageHeader
         eyebrow="Super Admin"
         title={institute?.name ?? "Institute details"}
-        description="Review institute metadata and control whether the tenant is active on the LMS."
+        description="Review institute details and control whether the tenant is active on the LMS."
         action={
           <div className="flex flex-wrap gap-3">
             <Link

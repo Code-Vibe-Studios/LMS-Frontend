@@ -34,7 +34,7 @@ export const courseFormSchema = z.object({
   title: z.string().min(3, "Course title must be at least 3 characters."),
   description: z.string().min(10, "Description must be at least 10 characters."),
   category: z.string().min(2, "Category is required."),
-  thumbnailUrl: z.union([z.url("Enter a valid thumbnail URL."), z.literal(""), z.undefined()]),
+  thumbnailUrl: z.union([z.url("Enter a valid thumbnail link."), z.literal(""), z.undefined()]),
   status: z.enum(["DRAFT", "PUBLISHED"]),
 });
 

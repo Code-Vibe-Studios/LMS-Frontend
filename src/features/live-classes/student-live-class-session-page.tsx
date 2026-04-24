@@ -137,7 +137,7 @@ export function StudentLiveClassSessionPage({ sessionId }: { sessionId: string }
       />
 
       {meetingQuery.isError && liveClass.status === "LIVE" ? (
-        <InlineError message={getApiErrorMessage(meetingQuery.error, "Unable to load the secure meeting payload for this live class.")} />
+        <InlineError message={getApiErrorMessage(meetingQuery.error, "Unable to prepare secure access for this live class.")} />
       ) : null}
 
       <RecordingLifecyclePanel

@@ -161,20 +161,20 @@ export function TeachersPage() {
           <form className="mt-6 space-y-4" onSubmit={onSubmit}>
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField label="First name" required error={form.formState.errors.firstName?.message}>
-                <Input placeholder="Asha" {...form.register("firstName")} />
+                <Input placeholder="Anita" {...form.register("firstName")} />
               </FormField>
               <FormField label="Last name" required error={form.formState.errors.lastName?.message}>
-                <Input placeholder="Sharma" {...form.register("lastName")} />
+                <Input placeholder="Rao" {...form.register("lastName")} />
               </FormField>
             </div>
             <FormField label="Email" required error={form.formState.errors.email?.message}>
-              <Input placeholder="asha@abc.com" {...form.register("email")} />
+              <Input placeholder="teacher@institute.edu" {...form.register("email")} />
             </FormField>
             <FormField label="Phone" required error={form.formState.errors.phone?.message}>
               <Input placeholder="9876543210" {...form.register("phone")} />
             </FormField>
             <FormField label="Temporary password" required error={form.formState.errors.password?.message}>
-              <Input type="password" placeholder="Teacher@123" {...form.register("password")} />
+              <Input type="password" placeholder="Create a secure password" {...form.register("password")} />
             </FormField>
             <FormField label="Status" required error={form.formState.errors.status?.message}>
               <Select {...form.register("status")}>

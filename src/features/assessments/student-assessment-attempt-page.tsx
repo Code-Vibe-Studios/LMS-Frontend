@@ -190,7 +190,7 @@ export function StudentAssessmentAttemptPage({ assessmentId }: { assessmentId: n
               </Button>
             </Link>
           }
-          description="Start the assessment when you are ready. If you already started elsewhere, refresh this page after the backend restores the active attempt."
+          description="Start the assessment when you are ready. If you already started elsewhere, refresh this page to continue your active attempt."
           eyebrow="Student workspace"
           title={assessmentQuery.data.title}
         />

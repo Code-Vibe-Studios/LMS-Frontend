@@ -21,7 +21,7 @@ export function TeacherUploadPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Upload videos, images, and documents directly from the browser to secure storage, then finalize them through the teacher content API."
+        description="Upload videos, images, and documents securely, then publish them for the right course and batch."
         eyebrow="Teacher workspace"
         title="Upload protected content"
       />
@@ -74,9 +74,9 @@ export function TeacherUploadPage() {
             <Card className="space-y-4">
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ocean-600">Security notes</p>
               <div className="space-y-3 text-sm leading-6 text-ink-500">
-                <p>The browser uploads files directly to Cloudflare R2 using the presigned PUT URL returned by the backend.</p>
-                <p>Required upload headers from the backend are forwarded exactly, including any signed Content-Type value.</p>
-                <p>The frontend never stores bucket credentials, signing logic, or long-lived content access URLs.</p>
+                <p>Files are transferred directly to protected storage without passing through the application page.</p>
+                <p>Upload requirements are applied automatically so files remain tied to the selected course and batch.</p>
+                <p>Storage credentials and permanent file links are never exposed in the student or teacher workspace.</p>
               </div>
             </Card>
 

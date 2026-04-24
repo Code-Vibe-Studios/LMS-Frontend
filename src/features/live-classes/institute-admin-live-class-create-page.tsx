@@ -20,7 +20,7 @@ export function InstituteAdminLiveClassCreatePage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Choose a batch, select one of its assigned teachers, and schedule a Jitsi-backed live class."
+        description="Choose a batch, select one of its assigned teachers, and schedule a live class."
         eyebrow="Institute admin"
         title="Schedule live class"
       />

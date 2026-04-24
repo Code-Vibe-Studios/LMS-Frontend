@@ -147,7 +147,7 @@ export function UploadContentForm({
       <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ocean-600">Direct upload</p>
       <h2 className="mt-3 font-display text-3xl text-ink-900">Add protected learning content</h2>
       <p className="mt-2 text-sm leading-6 text-ink-500">
-        Files are uploaded directly from the browser to secure storage using backend-issued presigned URLs.
+        Files are uploaded securely and linked to the selected course and batch.
       </p>
 
       <form className="mt-6 space-y-4" onSubmit={(event) => event.preventDefault()}>
@@ -217,13 +217,13 @@ export function UploadContentForm({
                 </div>
                 <div className="grid gap-3 text-sm text-ink-500 sm:grid-cols-3">
                   <PreviewMeta label="Size" value={formatFileSize(selectedUploadFile.size)} />
-                  <PreviewMeta label="MIME type" value={selectedUploadFile.type || "Unknown"} />
+                  <PreviewMeta label="File type" value={selectedUploadFile.type || "Unknown"} />
                   <PreviewMeta label="Limit" value={getContentTypeMaxSizeLabel(detectedContentType)} />
                 </div>
                 <p className="text-sm leading-6 text-ink-500">{getContentTypeValidationMessage(detectedContentType)}</p>
                 {detectedContentType === "VIDEO" ? (
                   <p className="text-sm font-medium text-ink-900">
-                    {videoDuration ? `Duration: ${formatDuration(Math.round(videoDuration))}` : "Duration will appear when metadata loads."}
+                    {videoDuration ? `Duration: ${formatDuration(Math.round(videoDuration))}` : "Duration will appear when file details load."}
                   </p>
                 ) : null}
               </div>

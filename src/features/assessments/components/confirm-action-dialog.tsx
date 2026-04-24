@@ -47,7 +47,7 @@ export function AssessmentConfirmDialog({
             : "rounded-[24px] border border-ocean-200 bg-ocean-50 px-5 py-5 text-sm leading-6 text-ocean-600"
         }
       >
-        The assessment workflow updates immediately after this action. Students and reviewers will see the new state as soon as the backend confirms it.
+        The assessment workflow updates after this action. Students and reviewers will see the new state once the change is saved.
       </div>
     </Modal>
   );

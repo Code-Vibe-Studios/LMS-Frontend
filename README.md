@@ -1,6 +1,6 @@
-# LMS-Frontend
+# LMS Control Center
 
-Phase 2 frontend scaffold for a multi-tenant LMS built with Next.js App Router, TypeScript, Tailwind CSS, React Query, Zustand, Axios, React Hook Form, and Zod.
+Production frontend for a secure multi-institute LMS. The app supports role-based workspaces for super admins, institute admins, teachers, and students across institute operations, courses, batches, content, live classes, recordings, and assessments.
 
 ## Setup
 
