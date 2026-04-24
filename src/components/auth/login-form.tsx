@@ -73,9 +73,9 @@ export function LoginForm() {
   return (
     <Card className="w-full max-w-md rounded-[32px] border border-white/70 px-6 py-7 sm:px-8">
       <p className="text-xs font-semibold uppercase tracking-[0.24em] text-ocean-600">Secure Access</p>
-      <h1 className="mt-3 font-display text-4xl text-ink-900">Sign in to the LMS</h1>
+      <h1 className="mt-3 font-display text-4xl text-ink-900">Sign in to your workspace</h1>
       <p className="mt-3 text-sm leading-6 text-ink-500">
-        Use your backend-issued credentials to enter the right workspace for your role.
+        Use your registered account to continue to the right dashboard.
       </p>
 
       {reason === "expired" ? (
