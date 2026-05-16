@@ -1,4 +1,6 @@
 export const queryKeys = {
+  profile: ["profile"] as const,
+  profileMe: ["profile", "me"] as const,
   adminSummary: ["admin-summary"] as const,
   superAdminSummary: ["super-admin-summary"] as const,
   superAdminInstitutesRoot: ["super-admin-institutes"] as const,

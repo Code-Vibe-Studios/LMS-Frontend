@@ -3,6 +3,10 @@ export const API_ENDPOINTS = {
     login: "/api/v1/auth/login",
     me: "/api/v1/auth/me",
   },
+  profile: {
+    me: "/api/v1/profile/me",
+    changePassword: "/api/v1/profile/change-password",
+  },
   superAdmin: {
     dashboard: "/api/v1/super-admin/dashboard",
     institutes: {

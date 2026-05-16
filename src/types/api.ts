@@ -28,7 +28,7 @@ export interface ListParams {
 
 export interface ApiErrorPayload {
   message?: string;
-  errors?: Record<string, string>;
+  errors?: Record<string, unknown>;
 }
 
 export interface ApiResponse<T> {

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BookCopy, Building2, ClipboardCheck, FolderKanban, GraduationCap, LogOut, PlaySquare, School, ShieldPlus, Users, Video } from "lucide-react";
+import { BookCopy, Building2, ClipboardCheck, FolderKanban, GraduationCap, LogOut, PlaySquare, School, ShieldPlus, User, Users, Video } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { SIDEBAR_NAV_ITEMS, APP_ROUTES } from "@/lib/constants/routes";
@@ -24,6 +24,7 @@ const navIcons = {
   "My Courses": PlaySquare,
   Batches: School,
   "My Dashboard": School,
+  Profile: User,
 };
 
 export function Sidebar({ role }: { role: UserRole }) {
