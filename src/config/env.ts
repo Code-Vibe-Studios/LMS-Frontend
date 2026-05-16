@@ -1,4 +1,4 @@
-const DEV_API_BASE_URL = "http://localhost:8082";
+const DEV_API_BASE_URL = "http://localhost:8080";
 const PROD_API_BASE_URL = "https://api.lms.codevibestudios.com";
 
 function normalizeBaseUrl(value: string | undefined) {

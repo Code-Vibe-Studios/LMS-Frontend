@@ -39,32 +39,56 @@ export function RecordingsList({
     );
   }
 
+  const availableItems = items.filter((recording) => recording.status === "AVAILABLE");
+  const processingItems = items.filter((recording) => recording.status === "PROCESSING");
+
   return (
     <div className="grid gap-4 xl:grid-cols-2">
-      {items.map((recording) => (
+      {processingItems.map((recording) => (
+        <RecordingCard
+          key={recording.recordingId}
+          recording={recording}
+          description="Recording is still processing. It may take a few minutes to appear."
+        />
+      ))}
+      {availableItems.map((recording) => (
         <Link href={buildHref(recording)} key={recording.recordingId}>
-          <Card className="h-full space-y-5 transition hover:-translate-y-0.5 hover:border-ocean-200">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ocean-600">
-                  {recording.batchName} • {recording.courseTitle || "Course batch"}
-                </p>
-                <h3 className="mt-2 text-2xl font-semibold text-ink-900">{recording.sessionTitle}</h3>
-                <p className="mt-3 text-sm leading-6 text-ink-500">{recording.originalFileName}</p>
-              </div>
-              <RecordingStatusBadge status={recording.status} />
-            </div>
-
-            <div className="grid gap-4 text-sm text-ink-500 sm:grid-cols-2">
-              <MetadataItem label="Format" value={recording.mimeType} />
-              <MetadataItem label="Duration" value={formatDurationSeconds(recording.durationSeconds)} />
-              <MetadataItem label="Recorded at" value={formatDateTime(recording.recordingStartedAt ?? recording.createdAt)} />
-              <MetadataItem label="Playback" value={recording.playbackReady ? "Ready" : "Processing"} />
-            </div>
-          </Card>
+          <RecordingCard recording={recording} />
         </Link>
       ))}
     </div>
+  );
+}
+
+function RecordingCard({
+  recording,
+  description,
+}: {
+  recording: RecordingResponse;
+  description?: string;
+}) {
+  return (
+    <Card className="h-full space-y-5 transition hover:-translate-y-0.5 hover:border-ocean-200">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ocean-600">
+            {recording.batchName} • {recording.courseTitle || "Course batch"}
+          </p>
+          <h3 className="mt-2 text-2xl font-semibold text-ink-900">{recording.sessionTitle}</h3>
+          <p className="mt-3 text-sm leading-6 text-ink-500">
+            {description ?? recording.originalFileName}
+          </p>
+        </div>
+        <RecordingStatusBadge status={recording.status} />
+      </div>
+
+      <div className="grid gap-4 text-sm text-ink-500 sm:grid-cols-2">
+        <MetadataItem label="Format" value={recording.mimeType} />
+        <MetadataItem label="Duration" value={formatDurationSeconds(recording.durationSeconds)} />
+        <MetadataItem label="Recorded at" value={formatDateTime(recording.recordingStartedAt ?? recording.createdAt)} />
+        <MetadataItem label="Playback" value={recording.playbackReady ? "Ready" : "Processing"} />
+      </div>
+    </Card>
   );
 }
 

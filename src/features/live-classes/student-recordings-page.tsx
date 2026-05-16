@@ -7,12 +7,12 @@ import { PageHeader } from "@/components/ui/page-header";
 import { APP_ROUTES } from "@/lib/constants/routes";
 
 export function StudentRecordingsPage() {
-  const recordingsQuery = useRecordings();
+  const recordingsQuery = useRecordings({}, { refetchInterval: 15_000 });
 
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Watch private session recordings for the live classes attached to your assigned batches."
+        description="Watch private session recordings for your assigned batches. Recording will appear under Recordings once available."
         eyebrow="Student workspace"
         title="Recordings"
       />

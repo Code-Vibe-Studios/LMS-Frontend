@@ -33,15 +33,15 @@ export function getLiveClassStatusTone(status: LiveClassStatus) {
 export function getRecordingStatusLabel(status: RecordingStatus) {
   switch (status) {
     case "NOT_STARTED":
-      return "Not started";
+      return "Recording not started";
     case "RECORDING":
-      return "Recording";
+      return "Recording in progress";
     case "PROCESSING":
-      return "Processing";
+      return "Recording is processing";
     case "AVAILABLE":
-      return "Available";
+      return "Recording available";
     default:
-      return "Failed";
+      return "Recording failed";
   }
 }
 

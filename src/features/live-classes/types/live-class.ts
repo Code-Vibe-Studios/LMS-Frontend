@@ -6,6 +6,7 @@ export type LiveClassStatus = "SCHEDULED" | "LIVE" | "COMPLETED" | "CANCELLED" |
 export type RecordingStatus = "NOT_STARTED" | "RECORDING" | "PROCESSING" | "AVAILABLE" | "FAILED";
 export type LiveClassRole = "INSTITUTE_ADMIN" | "TEACHER" | "STUDENT";
 export type LiveClassParticipantEventType = "JOIN" | "LEAVE";
+export type LiveClassRecordingEventType = "RECORDING_STARTED" | "RECORDING_STOPPED" | "RECORDING_FAILED";
 
 export interface LiveClassBatchSummary {
   id: number;
@@ -70,6 +71,11 @@ export interface JitsiJoinPayload {
   canStart: boolean;
   canJoin: boolean;
   recordingEnabled: boolean;
+  autoRecordingEnabled: boolean;
+  recordingStatus: RecordingStatus;
+  serverSideRecordingTriggerSupported: boolean;
+  returnUrl?: string | null;
+  isModerator: boolean;
   configOverrides?: Record<string, unknown> | null;
 }
 
@@ -98,6 +104,7 @@ export interface RecordingResponse {
 export interface PlaybackUrlResponse {
   recordingId: string;
   playbackUrl: string;
+  expiresInSeconds?: number | null;
   expiresAt?: string | null;
   canDownload: boolean;
 }
@@ -149,4 +156,10 @@ export interface TeacherParticipantEventPayload {
   role?: LiveClassRole;
   eventType: LiveClassParticipantEventType;
   eventAt?: string;
+}
+
+export interface TeacherRecordingEventPayload {
+  eventType: LiveClassRecordingEventType;
+  roomName: string;
+  sessionId?: string | null;
 }

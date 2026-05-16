@@ -11,6 +11,7 @@ import type {
   MeetingScope,
   RecordingListFilters,
   TeacherParticipantEventPayload,
+  TeacherRecordingEventPayload,
 } from "@/features/live-classes/types/live-class";
 import { getApiErrorMessage } from "@/lib/api/axios";
 import { queryKeys } from "@/lib/api/queryKeys";
@@ -168,6 +169,26 @@ export function useTeacherParticipantEvent(options?: { silent?: boolean }) {
   });
 }
 
+export function useTeacherRecordingEvent(options?: { silent?: boolean }) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ sessionId, payload }: { sessionId: string; payload: TeacherRecordingEventPayload }) =>
+      liveClassesApi.recordTeacherRecordingEvent(sessionId, payload),
+    onSuccess: (_, { sessionId }) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.liveClassDetail("teacher", sessionId), refetchType: "active" });
+      queryClient.invalidateQueries({ queryKey: queryKeys.liveClassDetail("student", sessionId), refetchType: "active" });
+      queryClient.invalidateQueries({ queryKey: queryKeys.liveClassDetail("institute-admin", sessionId), refetchType: "active" });
+      queryClient.invalidateQueries({ queryKey: queryKeys.recordingsRoot, refetchType: "active" });
+    },
+    onError: (error) => {
+      if (!options?.silent) {
+        toast.error(getApiErrorMessage(error, "Unable to update recording status."));
+      }
+    },
+  });
+}
+
 export function useStudentJoinLiveClass() {
   const queryClient = useQueryClient();
 
@@ -209,12 +230,13 @@ export function useDownloadAttendance() {
   });
 }
 
-export function useRecordings(filters: RecordingListFilters = {}, options?: { enabled?: boolean }) {
+export function useRecordings(filters: RecordingListFilters = {}, options?: { enabled?: boolean; refetchInterval?: number | false }) {
   return useQuery({
     queryKey: queryKeys.recordingsList(filters),
     queryFn: () => liveClassesApi.listRecordings(filters),
     placeholderData: (previousData) => previousData,
     enabled: options?.enabled ?? true,
+    refetchInterval: options?.refetchInterval,
   });
 }
 

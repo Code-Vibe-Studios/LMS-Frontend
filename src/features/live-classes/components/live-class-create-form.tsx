@@ -14,6 +14,7 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useBatchTeachers } from "@/hooks/use-batches";
 import { createLiveClassSchema } from "@/features/live-classes/schemas/live-class-schemas";
+import { LIVE_CLASS_JITSI_DOMAIN, validateLiveClassRecordingDomain } from "@/features/live-classes/constants";
 import type { CreateLiveClassFormValues } from "@/features/live-classes/types/live-class";
 import { toDateTimeLocalValue } from "@/features/live-classes/utils/live-class-format";
 import type { Batch } from "@/types/entities";
@@ -112,6 +113,24 @@ export function LiveClassCreateForm({
             return;
           }
 
+          if (values.autoRecordEnabled) {
+            const recordingDomainValidation = validateLiveClassRecordingDomain();
+
+            debugRecordingValidation({
+              autoRecordingEnabled: values.autoRecordEnabled,
+              configuredJitsiDomain: LIVE_CLASS_JITSI_DOMAIN,
+              isValid: recordingDomainValidation.isValid,
+              message: recordingDomainValidation.message,
+            });
+
+            if (!recordingDomainValidation.isValid) {
+              form.setError("autoRecordEnabled", {
+                message: `${recordingDomainValidation.message} Configure NEXT_PUBLIC_JITSI_DOMAIN=meet.lms.codevibestudios.com.`,
+              });
+              return;
+            }
+          }
+
           await onSubmit(values);
         })}
       >
@@ -155,7 +174,11 @@ export function LiveClassCreateForm({
               ))}
             </Select>
           </FormField>
-          <FormField label="Auto recording" description="Start the private recording flow automatically when the session begins.">
+          <FormField
+            label="Auto recording"
+            description="Recordings are saved automatically after the class ends. Processing time depends on class duration."
+            error={form.formState.errors.autoRecordEnabled?.message}
+          >
             <label className="flex h-11 items-center gap-3 rounded-full border border-ink-200 bg-white px-4 text-sm font-medium text-ink-700">
               <input className="size-4" type="checkbox" {...form.register("autoRecordEnabled")} />
               Enable automatic recording
@@ -196,4 +219,12 @@ export function LiveClassCreateForm({
       </form>
     </Card>
   );
+}
+
+function debugRecordingValidation(details: Record<string, unknown>) {
+  if (process.env.NODE_ENV === "production") {
+    return;
+  }
+
+  console.info("[LMS live class] recording validation result", details);
 }

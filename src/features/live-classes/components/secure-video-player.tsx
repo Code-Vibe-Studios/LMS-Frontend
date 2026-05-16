@@ -26,6 +26,22 @@ export function SecureVideoPlayer({
     setPlayerError(null);
   }, [src]);
 
+  const refreshAccessUrl = useEffectEvent(async () => {
+    if (!onRefreshAccessUrl) {
+      setPlayerError("Secure playback could not be loaded.");
+      return false;
+    }
+
+    try {
+      await onRefreshAccessUrl();
+      setPlayerError(null);
+      return true;
+    } catch {
+      setPlayerError("We couldn't refresh this recording automatically.");
+      return false;
+    }
+  });
+
   const handleError = useEffectEvent(async () => {
     if (!onRefreshAccessUrl) {
       setPlayerError("Secure playback could not be loaded.");
@@ -34,14 +50,8 @@ export function SecureVideoPlayer({
 
     if (!hasRetriedRef.current) {
       hasRetriedRef.current = true;
-      setPlayerError("Playback access may have expired. Refreshing access.");
-
-      try {
-        await onRefreshAccessUrl();
-        setPlayerError(null);
-      } catch {
-        setPlayerError("We couldn't refresh this recording automatically.");
-      }
+      setPlayerError("Playback URL may have expired. Refreshing secure access.");
+      await refreshAccessUrl();
 
       return;
     }
@@ -100,7 +110,7 @@ export function SecureVideoPlayer({
             <span>{playerError}</span>
           </div>
           {onRefreshAccessUrl ? (
-            <Button type="button" variant="outline" onClick={() => void onRefreshAccessUrl()}>
+            <Button type="button" variant="outline" onClick={() => void refreshAccessUrl()}>
               <RefreshCcw className="size-4" />
               Refresh playback
             </Button>

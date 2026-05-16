@@ -25,8 +25,8 @@ test("mapLiveClassDetail aligns phase 4 live class detail responses", () => {
     instituteId: 12,
     createdByAdminId: 3,
     createdByAdminName: "Priya Singh",
-    jitsiDomain: "meet.yourdomain.com",
-    roomName: "lms-12-45-a8f3b7c1",
+    jitsiDomain: "meet.lms.codevibestudios.com",
+    roomName: "liveclass-101",
     recordingProcessingStartedAt: "2026-04-08T11:00:00Z",
     recordingEstimatedAvailableAt: "2026-04-08T11:06:30Z",
     recordingAvailabilityEtaSeconds: 390,
@@ -44,7 +44,8 @@ test("mapLiveClassDetail aligns phase 4 live class detail responses", () => {
   assert.equal(liveClass.teacher.id, 12);
   assert.equal(liveClass.autoRecordEnabled, true);
   assert.equal(liveClass.attendanceRequired, true);
-  assert.equal(liveClass.roomName, "lms-12-45-a8f3b7c1");
+  assert.equal(liveClass.jitsiDomain, "meet.lms.codevibestudios.com");
+  assert.equal(liveClass.roomName, "liveclass-101");
   assert.equal(liveClass.recordingAvailabilityEtaSeconds, 390);
   assert.equal(liveClass.recordingProgressPercent, 35);
   assert.equal(liveClass.recordingStatusMessage, "Jibri upload complete. Transcoding in progress.");
@@ -56,8 +57,8 @@ test("mapMeetingPayload keeps numeric ids and backend config overrides", () => {
     message: "Meeting payload generated successfully",
     data: {
       sessionId: 101,
-      domain: "meet.yourdomain.com",
-      roomName: "lms-12-45-a8f3b7c1",
+      domain: "meet.lms.codevibestudios.com",
+      roomName: "liveclass-101",
       jwt: "jwt-token",
       displayName: "Anita Rao",
       email: "anita@school.com",
@@ -66,7 +67,14 @@ test("mapMeetingPayload keeps numeric ids and backend config overrides", () => {
       canStart: true,
       canJoin: true,
       recordingEnabled: true,
+      autoRecordingEnabled: true,
+      recordingStatus: "NOT_STARTED",
+      isModerator: true,
+      serverSideRecordingTriggerSupported: false,
+      returnUrl: "https://lms.codevibestudios.com/teacher/live-classes/101",
       configOverrides: {
+        returnUrl: "https://lms.codevibestudios.com/teacher/live-classes/101",
+        closeUrl: "https://lms.codevibestudios.com/teacher/live-classes/101",
         fileRecordingsEnabled: true,
         recordings: {
           showRecordingLink: false,
@@ -76,14 +84,61 @@ test("mapMeetingPayload keeps numeric ids and backend config overrides", () => {
   });
 
   assert.equal(meeting.sessionId, "101");
-  assert.equal(meeting.domain, "meet.yourdomain.com");
+  assert.equal(meeting.domain, "meet.lms.codevibestudios.com");
+  assert.equal(meeting.roomName, "liveclass-101");
   assert.equal(meeting.recordingEnabled, true);
+  assert.equal(meeting.autoRecordingEnabled, true);
+  assert.equal(meeting.recordingStatus, "NOT_STARTED");
+  assert.equal(meeting.isModerator, true);
+  assert.equal(meeting.serverSideRecordingTriggerSupported, false);
+  assert.equal(meeting.returnUrl, "https://lms.codevibestudios.com/teacher/live-classes/101");
   assert.deepEqual(meeting.configOverrides, {
+    returnUrl: "https://lms.codevibestudios.com/teacher/live-classes/101",
+    closeUrl: "https://lms.codevibestudios.com/teacher/live-classes/101",
     fileRecordingsEnabled: true,
     recordings: {
       showRecordingLink: false,
     },
   });
+});
+
+test("mapMeetingPayload defaults to self-hosted Jitsi without inventing a room name", () => {
+  const meeting = liveClassesApiMappers.mapMeetingPayload({
+    data: {
+      sessionId: 102,
+      roomName: "liveclass-102",
+      displayName: "Anita Rao",
+      role: "TEACHER",
+      canStart: true,
+      canJoin: true,
+      recordingEnabled: true,
+    },
+  });
+
+  assert.equal(meeting.domain, "meet.lms.codevibestudios.com");
+  assert.equal(meeting.roomName, "liveclass-102");
+  assert.equal(meeting.isModerator, true);
+});
+
+test("mapLiveClassDetail keeps backend recording lifecycle statuses", () => {
+  const statuses = ["NOT_STARTED", "RECORDING", "PROCESSING", "AVAILABLE", "FAILED"] as const;
+
+  for (const status of statuses) {
+    const liveClass = liveClassesApiMappers.mapLiveClassDetail({
+      id: 101,
+      courseId: 7,
+      batchId: 45,
+      hostTeacherId: 12,
+      title: "Physics Live Revision",
+      status: "COMPLETED",
+      recordingStatus: status,
+      scheduledStartAt: "2026-04-08T10:00:00Z",
+      scheduledEndAt: "2026-04-08T11:00:00Z",
+      roomName: "liveclass-101",
+    });
+
+    assert.equal(liveClass.recordingStatus, status);
+  }
 });
 
 test("mapRecording and mapPlaybackUrl align phase 4 student recording responses", () => {
@@ -109,6 +164,7 @@ test("mapRecording and mapPlaybackUrl align phase 4 student recording responses"
       message: "Playback URL generated successfully",
       data: {
         url: "https://storage.example.com/private/object?signature=abc",
+        expiresInSeconds: 600,
         expiresAt: "2026-04-08T12:15:00Z",
         canDownload: false,
       },
@@ -122,5 +178,6 @@ test("mapRecording and mapPlaybackUrl align phase 4 student recording responses"
   assert.equal(recording.processingStatus, "AVAILABLE");
   assert.equal(playback.recordingId, "9001");
   assert.equal(playback.playbackUrl, "https://storage.example.com/private/object?signature=abc");
+  assert.equal(playback.expiresInSeconds, 600);
   assert.equal(playback.canDownload, false);
 });

@@ -59,7 +59,21 @@ export function RecordingLifecyclePanel({
   }
 
   if (liveClass.recordingStatus === "NOT_STARTED") {
-    return null;
+    return (
+      <Card className="space-y-4 border-ink-200/70 bg-white/80">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-500">Recording standby</p>
+            <h3 className="mt-2 text-2xl font-semibold text-ink-900">Recording not started</h3>
+          </div>
+          <RecordingStatusBadge status={liveClass.recordingStatus} />
+        </div>
+        <p className="text-sm leading-6 text-ink-600">
+          {liveClass.recordingStatusMessage ?? "Server recording will be managed automatically when this class begins."}
+        </p>
+        <RecordingHelperText />
+      </Card>
+    );
   }
 
   if (liveClass.recordingStatus === "AVAILABLE") {
@@ -68,13 +82,14 @@ export function RecordingLifecyclePanel({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-success-700">Recording ready</p>
-            <h3 className="mt-2 text-2xl font-semibold text-ink-900">Playback is available</h3>
+            <h3 className="mt-2 text-2xl font-semibold text-ink-900">Recording available</h3>
           </div>
           <RecordingStatusBadge status={liveClass.recordingStatus} />
         </div>
         <p className="text-sm leading-6 text-ink-600">
           {liveClass.recordingStatusMessage ?? "Recording is available for secure playback."}
         </p>
+        <RecordingHelperText />
         <div className="grid gap-4 text-sm text-ink-500 sm:grid-cols-2">
           <MetadataItem label="Progress" value={`${Math.round(liveClass.recordingProgressPercent ?? 100)}%`} />
           <MetadataItem
@@ -108,6 +123,7 @@ export function RecordingLifecyclePanel({
           <CircleAlert className="mt-0.5 size-4 shrink-0" />
           <span>{liveClass.recordingFailureReason ?? "This recording could not finish processing."}</span>
         </div>
+        <RecordingHelperText isFailed />
       </Card>
     );
   }
@@ -122,7 +138,7 @@ export function RecordingLifecyclePanel({
             {isProcessing ? "Recording processing" : "Recording active"}
           </p>
           <h3 className="mt-2 text-2xl font-semibold text-ink-900">
-            {isProcessing ? "Recording is being prepared" : "Recording is in progress"}
+            {isProcessing ? "Recording is processing" : "Recording in progress"}
           </h3>
         </div>
         <RecordingStatusBadge status={liveClass.recordingStatus} />
@@ -133,10 +149,12 @@ export function RecordingLifecyclePanel({
         <span>
           {liveClass.recordingStatusMessage ??
             (isProcessing
-              ? "The session recording is still being uploaded and finalized."
+              ? "Recording is processing. It may take a few minutes to appear."
               : "Recording is active and will be finalized once the session ends.")}
         </span>
       </div>
+
+      <RecordingHelperText />
 
       {liveClass.recordingProgressPercent != null ? (
         <div className="space-y-2">
@@ -170,6 +188,16 @@ export function RecordingLifecyclePanel({
         </Button>
       ) : null}
     </Card>
+  );
+}
+
+function RecordingHelperText({ isFailed = false }: { isFailed?: boolean }) {
+  return (
+    <div className="rounded-[24px] border border-white/70 bg-white/65 px-4 py-4 text-sm leading-6 text-ink-600">
+      <p>Recordings are saved automatically after the class ends.</p>
+      <p>Processing time depends on class duration.</p>
+      <p>{isFailed ? "Ask an administrator to review the recording failure before students expect playback." : "Recording will appear under Recordings once available."}</p>
+    </div>
   );
 }
 
