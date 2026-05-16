@@ -5,6 +5,7 @@ export const APP_ROUTES = {
   home: "/",
   login: "/login",
   unauthorized: "/unauthorized",
+  profile: "/profile",
   superAdminRoot: "/super-admin",
   superAdminDashboard: "/super-admin/dashboard",
   superAdminInstitutes: "/super-admin/institutes",
@@ -131,6 +132,12 @@ export const SIDEBAR_NAV_ITEMS: NavItem[] = [
     matchStartsWith: [APP_ROUTES.studentRecordings],
     roles: ["STUDENT"],
   },
+  {
+    label: "Profile",
+    href: APP_ROUTES.profile,
+    matchStartsWith: [APP_ROUTES.profile],
+    roles: ["SUPER_ADMIN", "INSTITUTE_ADMIN", "TEACHER", "STUDENT"],
+  },
 ];
 
 export function getDefaultRouteForRole(role?: UserRole | null) {
@@ -194,6 +201,10 @@ export const ROLE_ROUTE_ACCESS: Array<{ prefix: string; roles: UserRole[] }> = [
   {
     prefix: APP_ROUTES.batches,
     roles: ["INSTITUTE_ADMIN"],
+  },
+  {
+    prefix: APP_ROUTES.profile,
+    roles: ["SUPER_ADMIN", "INSTITUTE_ADMIN", "TEACHER", "STUDENT"],
   },
   {
     prefix: "/teacher",

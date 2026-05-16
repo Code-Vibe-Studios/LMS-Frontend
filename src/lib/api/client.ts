@@ -99,3 +99,27 @@ export function getApiErrorMessage(error: unknown, fallback = "Something went wr
 
   return fallback;
 }
+
+export function getApiFieldErrors(error: unknown): Record<string, string> {
+  if (!axios.isAxiosError<ApiErrorPayload>(error)) {
+    return {};
+  }
+
+  const responseErrors = error.response?.data?.errors;
+
+  if (!responseErrors || typeof responseErrors !== "object" || Array.isArray(responseErrors)) {
+    return {};
+  }
+
+  const normalizedErrors: Record<string, string> = {};
+
+  for (const [field, value] of Object.entries(responseErrors)) {
+    const formatted = formatApiErrorValue(value);
+
+    if (formatted) {
+      normalizedErrors[field] = formatted;
+    }
+  }
+
+  return normalizedErrors;
+}

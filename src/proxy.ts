@@ -6,6 +6,7 @@ type UserRole = "SUPER_ADMIN" | "INSTITUTE_ADMIN" | "TEACHER" | "STUDENT";
 
 const APP_ROUTES = {
   login: "/login",
+  profile: "/profile",
   superAdminRoot: "/super-admin",
   superAdminDashboard: "/super-admin/dashboard",
   instituteAdminRoot: "/institute-admin",
@@ -17,6 +18,7 @@ const APP_ROUTES = {
 } as const;
 
 const ROLE_ROUTE_ACCESS: Array<{ prefix: string; roles: UserRole[] }> = [
+  { prefix: APP_ROUTES.profile, roles: ["SUPER_ADMIN", "INSTITUTE_ADMIN", "TEACHER", "STUDENT"] },
   { prefix: APP_ROUTES.superAdminRoot, roles: ["SUPER_ADMIN"] },
   { prefix: APP_ROUTES.instituteAdminRoot, roles: ["INSTITUTE_ADMIN"] },
   { prefix: APP_ROUTES.adminDashboard, roles: ["INSTITUTE_ADMIN"] },
@@ -76,6 +78,7 @@ export function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     "/super-admin/:path*",
+    "/profile/:path*",
     "/institute-admin/:path*",
     "/dashboard/:path*",
     "/teachers/:path*",
