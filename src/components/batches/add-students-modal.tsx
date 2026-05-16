@@ -93,7 +93,7 @@ export function AddStudentsModal({
               helperText={
                 noOptionsAvailable
                   ? "All available students in this institute are already assigned to this batch."
-                  : "Only students not already assigned to the batch are listed here."
+                  : "Only students not already assigned to the batch are listed here. Assigned users will receive email notification with class details."
               }
               label="Available students"
               options={options}

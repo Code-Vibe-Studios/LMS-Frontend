@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { getApiErrorMessage } from "@/lib/api/client";
+import { showEmailAwareSuccessToast } from "@/lib/api/email-notifications";
 import { queryKeys } from "@/lib/api/query-keys";
 import { teachersService } from "@/lib/api/services";
 import type { Teacher } from "@/types/entities";
@@ -29,8 +30,12 @@ export function useCreateTeacherMutation() {
 
   return useMutation({
     mutationFn: teachersService.create,
-    onSuccess: () => {
-      toast.success("Teacher created successfully.");
+    onSuccess: (teacher) => {
+      showEmailAwareSuccessToast(teacher, {
+        success: "Teacher created successfully.",
+        emailSuccess: "Teacher created successfully. Login details have been sent to the teacher by email.",
+        emailFailure: "Teacher created successfully, but email notification could not be sent.",
+      });
       queryClient.invalidateQueries({ queryKey: queryKeys.teachers });
       queryClient.invalidateQueries({ queryKey: queryKeys.teacherOptions });
     },
@@ -63,8 +68,16 @@ export function useUpdateTeacherStatusMutation() {
 
       return { previousTeachers };
     },
-    onSuccess: (_, { active }) => {
-      toast.success(active ? "Teacher activated." : "Teacher deactivated.");
+    onSuccess: (teacher, { active }) => {
+      showEmailAwareSuccessToast(teacher, {
+        success: active ? "Teacher activated." : "Teacher deactivated.",
+        emailSuccess: active
+          ? "Teacher activated. Status change notification has been emailed to the teacher."
+          : "Teacher deactivated. Status change notification has been emailed to the teacher.",
+        emailFailure: active
+          ? "Teacher activated, but email notification could not be sent."
+          : "Teacher deactivated, but email notification could not be sent.",
+      });
     },
     onError: (error, _, context) => {
       queryClient.setQueryData(queryKeys.teachers, context?.previousTeachers);

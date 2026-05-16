@@ -173,7 +173,12 @@ export function TeachersPage() {
             <FormField label="Phone" required error={form.formState.errors.phone?.message}>
               <Input placeholder="9876543210" {...form.register("phone")} />
             </FormField>
-            <FormField label="Temporary password" required error={form.formState.errors.password?.message}>
+            <FormField
+              label="Temporary password"
+              required
+              description="Login details will be emailed to the teacher after account creation."
+              error={form.formState.errors.password?.message}
+            >
               <Input type="password" placeholder="Create a secure password" {...form.register("password")} />
             </FormField>
             <FormField label="Status" required error={form.formState.errors.status?.message}>

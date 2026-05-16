@@ -1,3 +1,5 @@
+import type { WithEmailNotificationStatus } from "@/lib/api/email-notifications";
+
 export type LiveClassScope = "institute-admin" | "teacher" | "student";
 export type MeetingScope = Extract<LiveClassScope, "teacher" | "student">;
 
@@ -21,7 +23,7 @@ export interface LiveClassTeacherSummary {
   email?: string | null;
 }
 
-export interface LiveClassSummaryResponse {
+export interface LiveClassSummaryResponse extends WithEmailNotificationStatus {
   sessionId: string;
   courseId: number;
   courseTitle: string;

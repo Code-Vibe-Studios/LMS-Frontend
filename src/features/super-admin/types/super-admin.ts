@@ -1,4 +1,5 @@
 import type { EntityStatus, SummaryMetric } from "@/types/entities";
+import type { WithEmailNotificationStatus } from "@/lib/api/email-notifications";
 
 export interface SuperAdminDashboardSummary {
   metrics: SummaryMetric[];
@@ -49,7 +50,7 @@ export interface CreateInstituteAdminPayload {
   status: EntityStatus;
 }
 
-export interface SuperAdminUserSummary {
+export interface SuperAdminUserSummary extends WithEmailNotificationStatus {
   id: number;
   firstName?: string;
   lastName?: string;

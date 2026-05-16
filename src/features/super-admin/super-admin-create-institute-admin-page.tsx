@@ -24,6 +24,7 @@ import {
   useInstituteOptionsQuery,
 } from "@/features/super-admin/hooks/use-super-admin";
 import { getApiErrorMessage } from "@/lib/api/client";
+import { showEmailAwareSuccessToast } from "@/lib/api/email-notifications";
 import { APP_ROUTES } from "@/lib/constants/routes";
 
 export function SuperAdminCreateInstituteAdminPage() {
@@ -51,8 +52,12 @@ export function SuperAdminCreateInstituteAdminPage() {
       const { confirmPassword, ...payload } = values;
       void confirmPassword;
 
-      await createInstituteAdminMutation.mutateAsync(payload);
-      toast.success("Institute admin created successfully.");
+      const admin = await createInstituteAdminMutation.mutateAsync(payload);
+      showEmailAwareSuccessToast(admin, {
+        success: "Institute admin created successfully.",
+        emailSuccess: "Institute admin created successfully. Login details have been sent to the admin by email.",
+        emailFailure: "Institute admin created successfully, but email notification could not be sent.",
+      });
       router.push(APP_ROUTES.superAdminDashboard);
     } catch (error) {
       toast.error(getApiErrorMessage(error, "Unable to create institute admin."));
@@ -135,7 +140,12 @@ export function SuperAdminCreateInstituteAdminPage() {
             <FormField label="Phone" required error={form.formState.errors.phone?.message}>
               <Input placeholder="9999999999" {...form.register("phone")} />
             </FormField>
-            <FormField label="Password" required error={form.formState.errors.password?.message}>
+            <FormField
+              label="Password"
+              required
+              description="Login details will be emailed to the admin after account creation."
+              error={form.formState.errors.password?.message}
+            >
               <Input placeholder="Create a secure password" type="password" {...form.register("password")} />
             </FormField>
             <FormField label="Confirm password" required error={form.formState.errors.confirmPassword?.message}>

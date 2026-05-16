@@ -1,4 +1,5 @@
 import type { CourseStatus } from "@/types/entities";
+import type { WithEmailNotificationStatus } from "@/lib/api/email-notifications";
 
 export type ContentType = "VIDEO" | "IMAGE" | "DOCUMENT";
 export type TeacherContentStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";
@@ -32,7 +33,7 @@ export interface ContentStorageDebug {
   uploadHeaders?: Record<string, string>;
 }
 
-export interface ContentBase {
+export interface ContentBase extends WithEmailNotificationStatus {
   id: number;
   title: string;
   description: string;

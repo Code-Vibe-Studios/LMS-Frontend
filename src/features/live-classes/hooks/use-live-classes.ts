@@ -14,6 +14,7 @@ import type {
   TeacherRecordingEventPayload,
 } from "@/features/live-classes/types/live-class";
 import { getApiErrorMessage } from "@/lib/api/axios";
+import { showEmailAwareSuccessToast } from "@/lib/api/email-notifications";
 import { queryKeys } from "@/lib/api/queryKeys";
 
 function triggerBlobDownload(blob: Blob, fileName: string) {
@@ -88,7 +89,11 @@ export function useCreateLiveClass() {
   return useMutation({
     mutationFn: (payload: CreateLiveClassPayload) => liveClassesApi.createLiveClass(payload),
     onSuccess: (liveClass) => {
-      toast.success("Live class scheduled.");
+      showEmailAwareSuccessToast(liveClass, {
+        success: "Live class scheduled successfully.",
+        emailSuccess: "Live class scheduled successfully. Email notifications have been sent to assigned users.",
+        emailFailure: "Live class scheduled successfully, but email notification could not be sent.",
+      });
       queryClient.setQueryData(queryKeys.liveClassDetail("institute-admin", liveClass.sessionId), liveClass);
       invalidateLiveClassQueries(queryClient);
     },
@@ -104,7 +109,11 @@ export function useCancelLiveClass() {
   return useMutation({
     mutationFn: (sessionId: string) => liveClassesApi.cancelLiveClass(sessionId),
     onSuccess: (liveClass) => {
-      toast.success("Live class cancelled.");
+      showEmailAwareSuccessToast(liveClass, {
+        success: "Live class cancelled.",
+        emailSuccess: "Live class cancelled. Email notifications have been sent to assigned users.",
+        emailFailure: "Live class cancelled, but email notification could not be sent.",
+      });
       queryClient.setQueryData(queryKeys.liveClassDetail("institute-admin", liveClass.sessionId), liveClass);
       invalidateLiveClassQueries(queryClient);
     },
@@ -120,7 +129,9 @@ export function useStartLiveClass() {
   return useMutation({
     mutationFn: (sessionId: string) => liveClassesApi.startLiveClass(sessionId),
     onSuccess: (liveClass) => {
-      toast.success("Session started.");
+      showEmailAwareSuccessToast(liveClass, {
+        success: "Session started.",
+      });
       queryClient.setQueryData(queryKeys.liveClassDetail("teacher", liveClass.sessionId), liveClass);
       invalidateLiveClassQueries(queryClient);
     },
@@ -144,7 +155,9 @@ export function useEndLiveClass() {
       reason?: string;
     }) => liveClassesApi.endLiveClass(scope, sessionId, reason),
     onSuccess: (liveClass) => {
-      toast.success("Session ended.");
+      showEmailAwareSuccessToast(liveClass, {
+        success: "Session ended.",
+      });
       queryClient.setQueryData(queryKeys.liveClassDetail("teacher", liveClass.sessionId), liveClass);
       queryClient.setQueryData(queryKeys.liveClassDetail("student", liveClass.sessionId), liveClass);
       queryClient.setQueryData(queryKeys.liveClassDetail("institute-admin", liveClass.sessionId), liveClass);

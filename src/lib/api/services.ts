@@ -2,6 +2,7 @@
 
 import { apiClient, type ApiRequestConfig } from "@/lib/api/client";
 import { API_ENDPOINTS } from "@/lib/api/endpoints";
+import { getEmailNotificationStatus, withEmailNotificationStatus } from "@/lib/api/email-notifications";
 import { normalizeArrayPayload, normalizeEntity } from "@/lib/api/helpers";
 import type { LoginPayload, LoginResponse } from "@/types/auth";
 import type { ApiResponse } from "@/types/api";
@@ -139,10 +140,12 @@ function mapBatchMembershipMutationResponse(payload: unknown, fallbackMessage: s
   const envelope = (payload && typeof payload === "object" ? payload : {}) as Partial<ApiResponse<unknown>>;
   const data = normalizeEntity<Partial<BatchMembershipMutationData>>(payload);
   const message = data.message ?? envelope.message ?? fallbackMessage;
+  const emailNotification = getEmailNotificationStatus(payload);
 
   return {
     success: envelope.success ?? true,
     message,
+    ...(emailNotification ? { emailNotification } : {}),
     data: {
       batchId: Number(data.batchId ?? 0),
       addedCount: Number(data.addedCount ?? 0),
@@ -190,14 +193,20 @@ export const teachersService = {
   },
   async create(payload: TeacherFormValues) {
     const response = await apiClient.post(API_ENDPOINTS.teachers.root, payload);
-    return mapTeacher(normalizeEntity<Parameters<typeof mapTeacher>[0]>(response.data));
+    return withEmailNotificationStatus(
+      mapTeacher(normalizeEntity<Parameters<typeof mapTeacher>[0]>(response.data)),
+      response.data,
+    );
   },
   async updateStatus(id: number, active: boolean) {
     const response = await apiClient.patch(API_ENDPOINTS.teachers.status(id), {
       status: active ? "ACTIVE" : "INACTIVE",
     });
 
-    return mapTeacher(normalizeEntity<Parameters<typeof mapTeacher>[0]>(response.data));
+    return withEmailNotificationStatus(
+      mapTeacher(normalizeEntity<Parameters<typeof mapTeacher>[0]>(response.data)),
+      response.data,
+    );
   },
   async listOptions() {
     const items = await teachersService.list();
@@ -216,7 +225,10 @@ export const studentsService = {
   },
   async create(payload: StudentFormValues) {
     const response = await apiClient.post(API_ENDPOINTS.students.root, payload);
-    return mapStudent(normalizeEntity<Parameters<typeof mapStudent>[0]>(response.data));
+    return withEmailNotificationStatus(
+      mapStudent(normalizeEntity<Parameters<typeof mapStudent>[0]>(response.data)),
+      response.data,
+    );
   },
   async listOptions() {
     const items = await studentsService.list();

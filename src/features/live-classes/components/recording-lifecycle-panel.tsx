@@ -196,7 +196,11 @@ function RecordingHelperText({ isFailed = false }: { isFailed?: boolean }) {
     <div className="rounded-[24px] border border-white/70 bg-white/65 px-4 py-4 text-sm leading-6 text-ink-600">
       <p>Recordings are saved automatically after the class ends.</p>
       <p>Processing time depends on class duration.</p>
-      <p>{isFailed ? "Ask an administrator to review the recording failure before students expect playback." : "Recording will appear under Recordings once available."}</p>
+      <p>
+        {isFailed
+          ? "Ask an administrator to review the recording failure before students expect playback."
+          : "Recording will appear under Recordings once available, and students will be notified by email."}
+      </p>
     </div>
   );
 }

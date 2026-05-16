@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { getApiErrorMessage } from "@/lib/api/client";
+import { showEmailAwareSuccessToast } from "@/lib/api/email-notifications";
 import { queryKeys } from "@/lib/api/query-keys";
 import { studentsService } from "@/lib/api/services";
 
@@ -28,8 +29,12 @@ export function useCreateStudentMutation() {
 
   return useMutation({
     mutationFn: studentsService.create,
-    onSuccess: () => {
-      toast.success("Student created successfully.");
+    onSuccess: (student) => {
+      showEmailAwareSuccessToast(student, {
+        success: "Student created successfully.",
+        emailSuccess: "Student created successfully. Login details have been sent to the student by email.",
+        emailFailure: "Student created successfully, but email notification could not be sent.",
+      });
       queryClient.invalidateQueries({ queryKey: queryKeys.students });
       queryClient.invalidateQueries({ queryKey: queryKeys.studentOptions });
     },

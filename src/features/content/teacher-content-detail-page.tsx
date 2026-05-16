@@ -203,7 +203,12 @@ export function TeacherContentDetailPage({
                   <FormField label="Order index" required error={form.formState.errors.orderIndex?.message}>
                     <Input min={0} type="number" {...form.register("orderIndex", { valueAsNumber: true })} />
                   </FormField>
-                  <FormField label="Status" required error={form.formState.errors.status?.message}>
+                  <FormField
+                    label="Status"
+                    required
+                    description="Assigned users will be notified by email when content is published."
+                    error={form.formState.errors.status?.message}
+                  >
                     <Select {...form.register("status")}>
                       <option value="DRAFT">Draft</option>
                       <option value="PUBLISHED">Published</option>
