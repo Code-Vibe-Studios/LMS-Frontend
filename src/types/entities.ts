@@ -1,5 +1,6 @@
 import type { UserRole } from "@/types/auth";
 import type { ApiResponse } from "@/types/api";
+import type { WithEmailNotificationStatus } from "@/lib/api/email-notifications";
 
 export type EntityStatus = "ACTIVE" | "INACTIVE";
 export type CourseStatus = "DRAFT" | "PUBLISHED";
@@ -10,7 +11,7 @@ export interface SummaryMetric {
   trend?: string;
 }
 
-export interface Teacher {
+export interface Teacher extends WithEmailNotificationStatus {
   id: number;
   firstName: string;
   lastName: string;
@@ -20,7 +21,7 @@ export interface Teacher {
   status: EntityStatus;
 }
 
-export interface Student {
+export interface Student extends WithEmailNotificationStatus {
   id: number;
   firstName: string;
   lastName: string;
@@ -88,7 +89,9 @@ export interface BatchMembershipMutationData {
   message: string;
 }
 
-export interface BatchMembershipMutationResponse extends ApiResponse<BatchMembershipMutationData> {}
+export interface BatchMembershipMutationResponse
+  extends ApiResponse<BatchMembershipMutationData>,
+    WithEmailNotificationStatus {}
 
 export interface AdminDashboardSummary {
   metrics: SummaryMetric[];

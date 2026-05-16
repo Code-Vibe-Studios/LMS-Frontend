@@ -2,6 +2,7 @@
 
 import { apiClient } from "@/lib/api/axios";
 import { API_ENDPOINTS } from "@/lib/api/endpoints";
+import { withEmailNotificationStatus } from "@/lib/api/email-notifications";
 import {
   buildListParams,
   normalizeEntity,
@@ -17,6 +18,7 @@ import type {
   RecordingListFilters,
   RecordingResponse,
   TeacherParticipantEventPayload,
+  TeacherRecordingEventPayload,
 } from "@/features/live-classes/types/live-class";
 import {
   liveClassesApiMappers,
@@ -112,16 +114,26 @@ export const liveClassesApi = {
     return mapLiveClassDetail(normalizeEntity(response.data));
   },
   async createLiveClass(payload: CreateLiveClassPayload) {
-    const response = await apiClient.post(API_ENDPOINTS.liveClasses.instituteAdmin.root, payload);
-    return mapLiveClassDetail(normalizeEntity(response.data));
+    const response = await apiClient.post(API_ENDPOINTS.liveClasses.instituteAdmin.root, {
+      courseId: payload.courseId,
+      batchId: payload.batchId,
+      hostTeacherId: payload.hostTeacherId,
+      title: payload.title,
+      description: payload.description,
+      scheduledStartAt: payload.scheduledStartAt,
+      scheduledEndAt: payload.scheduledEndAt,
+      autoRecordingEnabled: payload.autoRecordEnabled,
+      attendanceRequired: payload.attendanceRequired,
+    });
+    return withEmailNotificationStatus(mapLiveClassDetail(normalizeEntity(response.data)), response.data);
   },
   async cancelLiveClass(sessionId: string) {
     const response = await apiClient.patch(API_ENDPOINTS.liveClasses.instituteAdmin.cancel(sessionId));
-    return mapLiveClassDetail(normalizeEntity(response.data));
+    return withEmailNotificationStatus(mapLiveClassDetail(normalizeEntity(response.data)), response.data);
   },
   async startLiveClass(sessionId: string) {
     const response = await apiClient.post(API_ENDPOINTS.liveClasses.teacher.start(sessionId));
-    return mapLiveClassDetail(normalizeEntity(response.data));
+    return withEmailNotificationStatus(mapLiveClassDetail(normalizeEntity(response.data)), response.data);
   },
   async endLiveClass(scope: Extract<LiveClassScope, "institute-admin" | "teacher">, sessionId: string, reason?: string) {
     const endpoint =
@@ -129,7 +141,7 @@ export const liveClassesApi = {
         ? API_ENDPOINTS.liveClasses.teacher.end(sessionId)
         : API_ENDPOINTS.liveClasses.instituteAdmin.end(sessionId);
     const response = await apiClient.patch(endpoint, reason ? { reason } : undefined);
-    return mapLiveClassDetail(normalizeEntity(response.data));
+    return withEmailNotificationStatus(mapLiveClassDetail(normalizeEntity(response.data)), response.data);
   },
   async getMeetingPayload(scope: MeetingScope, sessionId: string) {
     const response = await apiClient.get(getMeetingEndpoint(scope, sessionId));
@@ -142,6 +154,16 @@ export const liveClassesApi = {
     return {
       sessionId: readString(value, ["sessionId", "id"], sessionId),
       eventType: readString(value, ["eventType"], payload.eventType),
+    };
+  },
+  async recordTeacherRecordingEvent(sessionId: string, payload: TeacherRecordingEventPayload) {
+    const response = await apiClient.post(API_ENDPOINTS.liveClasses.teacher.recordingEvents(sessionId), payload);
+    const value = asRecord(normalizeEntity(response.data));
+
+    return {
+      sessionId: readString(value, ["sessionId", "id"], sessionId),
+      eventType: readString(value, ["eventType"], payload.eventType),
+      roomName: readString(value, ["roomName"], payload.roomName),
     };
   },
   async studentJoinLiveClass(sessionId: string) {

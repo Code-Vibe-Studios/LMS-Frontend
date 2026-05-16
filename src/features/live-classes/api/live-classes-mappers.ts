@@ -10,6 +10,7 @@ import type {
   RecordingResponse,
   RecordingStatus,
 } from "../types/live-class.ts";
+import { LIVE_CLASS_JITSI_DOMAIN, resolveLiveClassJitsiDomain } from "../constants.ts";
 
 function asRecord(value: unknown) {
   return value && typeof value === "object" ? (value as Record<string, unknown>) : {};
@@ -240,7 +241,7 @@ export function mapLiveClassDetail(payload: unknown): LiveClassDetailResponse {
     instituteId: readNumber(value, ["instituteId"]),
     createdByAdminId: readNumber(value, ["createdByAdminId"]),
     createdByAdminName: readString(value, ["createdByAdminName"], "Institute admin"),
-    jitsiDomain: readString(value, ["jitsiDomain"], "meet.jit.si"),
+    jitsiDomain: resolveLiveClassJitsiDomain(readString(value, ["jitsiDomain"], LIVE_CLASS_JITSI_DOMAIN)),
     roomName: readString(value, ["roomName"], ""),
     recording: embeddedRecording ? mapRecording(embeddedRecording) : null,
   };
@@ -249,19 +250,32 @@ export function mapLiveClassDetail(payload: unknown): LiveClassDetailResponse {
 export function mapMeetingPayload(payload: unknown): JitsiJoinPayload {
   const value = asRecord(unwrapEntity(payload));
   const configOverrides = readRecord(value, ["configOverrides"]);
+  const canStart = readBoolean(value, ["canStart"], false);
+  const role = readString(value, ["role"], "");
+  const normalizedRole = role.trim().toUpperCase();
+  const recordingEnabled = readBoolean(value, ["recordingEnabled"], false);
 
   return {
     sessionId: readString(value, ["sessionId", "id", "liveClassId"]),
-    domain: readString(value, ["domain"], "meet.jit.si"),
+    domain: resolveLiveClassJitsiDomain(readString(value, ["domain"], LIVE_CLASS_JITSI_DOMAIN)),
     roomName: readString(value, ["roomName"], ""),
     jwt: readNullableString(value, ["jwt", "token"]) ?? null,
     displayName: readString(value, ["displayName", "name"], "Participant"),
     email: readString(value, ["email"], ""),
-    role: readString(value, ["role"], ""),
+    role,
     subject: readString(value, ["subject", "title"], "Live class"),
-    canStart: readBoolean(value, ["canStart"], false),
+    canStart,
     canJoin: readBoolean(value, ["canJoin"], false),
-    recordingEnabled: readBoolean(value, ["recordingEnabled"], false),
+    recordingEnabled,
+    autoRecordingEnabled: readBoolean(value, ["autoRecordingEnabled", "autoRecordEnabled"], recordingEnabled),
+    recordingStatus: parseRecordingStatus(readString(value, ["recordingStatus", "processingStatus"], "NOT_STARTED")),
+    serverSideRecordingTriggerSupported: readBoolean(value, ["serverSideRecordingTriggerSupported"], false),
+    returnUrl: readNullableString(value, ["returnUrl"]) ?? null,
+    isModerator: readBoolean(
+      value,
+      ["isModerator", "moderator", "host"],
+      canStart || normalizedRole === "HOST" || normalizedRole === "MODERATOR",
+    ),
     configOverrides: configOverrides ? { ...configOverrides } : null,
   };
 }
@@ -300,6 +314,7 @@ export function mapPlaybackUrl(payload: unknown, recordingId: string): PlaybackU
   return {
     recordingId: readString(value, ["recordingId", "id"], recordingId),
     playbackUrl,
+    expiresInSeconds: readOptionalNumber(value, ["expiresInSeconds"]) ?? null,
     expiresAt: readNullableString(value, ["expiresAt"]) ?? null,
     canDownload: readBoolean(value, ["canDownload"], false),
   };

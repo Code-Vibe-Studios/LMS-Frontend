@@ -23,6 +23,7 @@ import {
   syncTeacherContentListCaches,
 } from "@/features/content/utils/content-query-state";
 import { getApiErrorMessage } from "@/lib/api/axios";
+import { showEmailAwareSuccessToast } from "@/lib/api/email-notifications";
 import { queryKeys } from "@/lib/api/queryKeys";
 
 const initialUploadState: UploadProgressState = {
@@ -71,7 +72,11 @@ export function useUpdateTeacherContentMutation() {
   return useMutation({
     mutationFn: ({ contentId, payload }: { contentId: number; payload: TeacherContentUpdatePayload }) =>
       teacherContentApi.updateTeacherContent(contentId, payload),
-    onSuccess: (content) => {
+    onSuccess: (content, variables) => {
+      const previousDetail = queryClient.getQueryData<TeacherContentItem>(queryKeys.teacherContentDetail(content.id));
+      const publishedByThisUpdate =
+        variables.payload.status === "PUBLISHED" && content.status === "PUBLISHED" && previousDetail?.status !== "PUBLISHED";
+
       queryClient.setQueryData(queryKeys.teacherContentDetail(content.id), content);
       syncTeacherContentListCaches(queryClient, content);
       if (content.status === "PUBLISHED") {
@@ -81,7 +86,13 @@ export function useUpdateTeacherContentMutation() {
       }
       invalidateTeacherContentCaches(queryClient);
       invalidateStudentContentQueries(queryClient);
-      toast.success("Content details updated.");
+      showEmailAwareSuccessToast(content, {
+        success: "Content details updated.",
+        emailSuccess: publishedByThisUpdate
+          ? "Content published. Assigned students have been notified by email."
+          : "Content details updated.",
+        emailFailure: "Content details updated, but email notification could not be sent.",
+      });
     },
     onError: (error) => {
       toast.error(getApiErrorMessage(error, "Unable to update content details."));
@@ -91,7 +102,11 @@ export function useUpdateTeacherContentMutation() {
 
 function createStatusMutation(
   mutationFn: (contentId: number) => Promise<TeacherContentItem>,
-  successMessage: string,
+  messages: {
+    success: string;
+    emailSuccess?: string;
+    emailFailure?: string;
+  },
   optimisticStatus: TeacherContentStatus,
 ) {
   return function useStatusMutation() {
@@ -125,7 +140,7 @@ function createStatusMutation(
         }
         invalidateTeacherContentCaches(queryClient);
         invalidateStudentContentQueries(queryClient);
-        toast.success(successMessage);
+        showEmailAwareSuccessToast(content, messages);
       },
       onError: (error, contentId, context) => {
         queryClient.setQueryData(queryKeys.teacherContentDetail(contentId), context?.previousDetail);
@@ -144,19 +159,27 @@ function createStatusMutation(
 
 export const usePublishTeacherContentMutation = createStatusMutation(
   teacherContentApi.publishTeacherContent,
-  "Content published.",
+  {
+    success: "Content published.",
+    emailSuccess: "Content published. Assigned students have been notified by email.",
+    emailFailure: "Content published, but email notification could not be sent.",
+  },
   "PUBLISHED",
 );
 
 export const useUnpublishTeacherContentMutation = createStatusMutation(
   teacherContentApi.unpublishTeacherContent,
-  "Content moved back to draft.",
+  {
+    success: "Content moved back to draft.",
+  },
   "DRAFT",
 );
 
 export const useArchiveTeacherContentMutation = createStatusMutation(
   teacherContentApi.archiveTeacherContent,
-  "Content archived.",
+  {
+    success: "Content archived.",
+  },
   "ARCHIVED",
 );
 
@@ -289,7 +312,14 @@ export function useTeacherContentUploadMutation() {
       }
       invalidateTeacherContentCaches(queryClient);
       invalidateStudentContentQueries(queryClient);
-      toast.success(content.status === "PUBLISHED" ? "Content uploaded and published." : "Content uploaded as draft.");
+      showEmailAwareSuccessToast(content, {
+        success: content.status === "PUBLISHED" ? "Content uploaded and published." : "Content uploaded as draft.",
+        emailSuccess:
+          content.status === "PUBLISHED"
+            ? "Content uploaded and published. Assigned students have been notified by email."
+            : "Content uploaded as draft.",
+        emailFailure: "Content uploaded and published, but email notification could not be sent.",
+      });
     },
     onError: (error) => {
       const message = getApiErrorMessage(error, "Unable to upload content.");

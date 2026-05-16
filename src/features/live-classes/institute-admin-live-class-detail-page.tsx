@@ -10,8 +10,9 @@ import { AttendanceDownloadButton } from "@/features/live-classes/components/att
 import { LiveClassStatusBadge } from "@/features/live-classes/components/live-class-status-badge";
 import { RecordingLifecyclePanel } from "@/features/live-classes/components/recording-lifecycle-panel";
 import { RecordingStatusBadge } from "@/features/live-classes/components/recording-status-badge";
+import { RECORDING_STATUS_MAX_POLLS, RECORDING_STATUS_POLL_INTERVAL_MS } from "@/features/live-classes/constants";
 import { useCancelLiveClass, useEndLiveClass, useLiveClass } from "@/features/live-classes/hooks/use-live-classes";
-import { formatLiveClassWindow } from "@/features/live-classes/utils/live-class-format";
+import { formatLiveClassWindow, getRecordingStatusLabel } from "@/features/live-classes/utils/live-class-format";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { InlineError } from "@/components/ui/inline-error";
@@ -22,7 +23,9 @@ import { formatDateTime } from "@/lib/utils/format";
 
 export function InstituteAdminLiveClassDetailPage({ sessionId }: { sessionId: string }) {
   const router = useRouter();
-  const [pollingInterval, setPollingInterval] = useState<number | false>(20_000);
+  const [pollingInterval, setPollingInterval] = useState<number | false>(RECORDING_STATUS_POLL_INTERVAL_MS);
+  const [postEndPollingActive, setPostEndPollingActive] = useState(false);
+  const [postEndPollCount, setPostEndPollCount] = useState(0);
   const liveClassQuery = useLiveClass("institute-admin", sessionId, { refetchInterval: pollingInterval });
   const cancelMutation = useCancelLiveClass();
   const endMutation = useEndLiveClass();
@@ -33,9 +36,34 @@ export function InstituteAdminLiveClassDetailPage({ sessionId }: { sessionId: st
       return;
     }
 
-    const nextInterval = liveClass.status === "LIVE" || liveClass.recordingStatus === "PROCESSING" ? 20_000 : false;
+    const nextInterval = liveClass.status === "LIVE" ? RECORDING_STATUS_POLL_INTERVAL_MS : false;
     setPollingInterval((current) => (current === nextInterval ? current : nextInterval));
   }, [liveClass]);
+
+  useEffect(() => {
+    if (!postEndPollingActive || !liveClass) {
+      return;
+    }
+
+    if (liveClass.recordingStatus === "AVAILABLE" || liveClass.recordingStatus === "FAILED") {
+      setPostEndPollingActive(false);
+      return;
+    }
+
+    if (postEndPollCount >= RECORDING_STATUS_MAX_POLLS) {
+      setPostEndPollingActive(false);
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      setPostEndPollCount((current) => current + 1);
+      void liveClassQuery.refetch();
+    }, RECORDING_STATUS_POLL_INTERVAL_MS);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [liveClass, liveClassQuery.refetch, postEndPollCount, postEndPollingActive]);
 
   if (liveClassQuery.isLoading && !liveClass) {
     return <div className="h-[620px] animate-pulse rounded-[32px] bg-ink-50" />;
@@ -92,6 +120,9 @@ export function InstituteAdminLiveClassDetailPage({ sessionId }: { sessionId: st
                 variant="danger"
                 onClick={async () => {
                   await endMutation.mutateAsync({ scope: "institute-admin", sessionId: liveClass.sessionId });
+                  setPostEndPollCount(0);
+                  setPostEndPollingActive(true);
+                  await liveClassQuery.refetch();
                   startTransition(() => {
                     router.refresh();
                   });
@@ -136,6 +167,9 @@ export function InstituteAdminLiveClassDetailPage({ sessionId }: { sessionId: st
             <MetadataItem label="Actual end" value={formatDateTime(liveClass.actualEndAt)} />
             <MetadataItem label="Participants" value={liveClass.participantCount != null ? String(liveClass.participantCount) : "—"} />
             <MetadataItem label="Attendance captured" value={liveClass.attendanceCount != null ? String(liveClass.attendanceCount) : "—"} />
+            <MetadataItem label="Recording status" value={getRecordingStatusLabel(liveClass.recordingStatus)} />
+            <MetadataItem label="Recording availability" value={formatRecordingAvailability(liveClass)} />
+            <MetadataItem label="Recording file" value={liveClass.recording?.originalFileName ?? "—"} />
             <MetadataItem label="Created by" value={liveClass.createdByAdminName} />
             <MetadataItem label="Room name" value={liveClass.roomName} />
           </div>
@@ -143,6 +177,25 @@ export function InstituteAdminLiveClassDetailPage({ sessionId }: { sessionId: st
       </div>
     </div>
   );
+}
+
+function formatRecordingAvailability(liveClass: {
+  recordingStatus: string;
+  recording?: { playbackReady: boolean; visibleToStudents: boolean } | null;
+}) {
+  if (liveClass.recordingStatus === "AVAILABLE" && liveClass.recording?.playbackReady) {
+    return liveClass.recording.visibleToStudents ? "Available to students" : "Available, not visible to students";
+  }
+
+  if (liveClass.recordingStatus === "PROCESSING") {
+    return "Processing";
+  }
+
+  if (liveClass.recordingStatus === "FAILED") {
+    return "Failed";
+  }
+
+  return "Not available";
 }
 
 function MetadataItem({ label, value }: { label: string; value: string }) {

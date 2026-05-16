@@ -4,6 +4,7 @@ import axios, { AxiosHeaders } from "axios";
 
 import { apiClient, getApiErrorMessage } from "@/lib/api/axios";
 import { API_ENDPOINTS } from "@/lib/api/endpoints";
+import { withEmailNotificationStatus } from "@/lib/api/email-notifications";
 import {
   buildListParams,
   normalizeArrayPayload,
@@ -486,7 +487,7 @@ export const teacherContentApi = {
 
     try {
       const response = await apiClient.post(API_ENDPOINTS.content.teacher.completeUpload(payload.contentId), requestPayload);
-      return mapTeacherContent(normalizeEntity(response.data));
+      return withEmailNotificationStatus(mapTeacherContent(normalizeEntity(response.data)), response.data);
     } catch (error) {
       if (process.env.NODE_ENV === "development" && axios.isAxiosError(error)) {
         console.error("[teacherContentApi.completeUpload] request failed", {
@@ -503,19 +504,19 @@ export const teacherContentApi = {
   },
   async updateTeacherContent(contentId: number, payload: TeacherContentUpdatePayload) {
     const response = await apiClient.put(API_ENDPOINTS.content.teacher.detail(contentId), payload);
-    return mapTeacherContent(normalizeEntity(response.data));
+    return withEmailNotificationStatus(mapTeacherContent(normalizeEntity(response.data)), response.data);
   },
   async publishTeacherContent(contentId: number) {
     const response = await apiClient.patch(API_ENDPOINTS.content.teacher.publish(contentId));
-    return mapTeacherContent(normalizeEntity(response.data));
+    return withEmailNotificationStatus(mapTeacherContent(normalizeEntity(response.data)), response.data);
   },
   async unpublishTeacherContent(contentId: number) {
     const response = await apiClient.patch(API_ENDPOINTS.content.teacher.unpublish(contentId));
-    return mapTeacherContent(normalizeEntity(response.data));
+    return withEmailNotificationStatus(mapTeacherContent(normalizeEntity(response.data)), response.data);
   },
   async archiveTeacherContent(contentId: number) {
     const response = await apiClient.patch(API_ENDPOINTS.content.teacher.archive(contentId));
-    return mapTeacherContent(normalizeEntity(response.data));
+    return withEmailNotificationStatus(mapTeacherContent(normalizeEntity(response.data)), response.data);
   },
   async deleteTeacherContent(contentId: number) {
     await apiClient.delete(API_ENDPOINTS.content.teacher.detail(contentId));

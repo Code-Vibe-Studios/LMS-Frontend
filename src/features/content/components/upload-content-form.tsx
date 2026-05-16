@@ -147,7 +147,7 @@ export function UploadContentForm({
       <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ocean-600">Direct upload</p>
       <h2 className="mt-3 font-display text-3xl text-ink-900">Add protected learning content</h2>
       <p className="mt-2 text-sm leading-6 text-ink-500">
-        Files are uploaded securely and linked to the selected course and batch.
+        Files are uploaded securely and linked to the selected course and batch. Assigned users will be notified by email after publishing.
       </p>
 
       <form className="mt-6 space-y-4" onSubmit={(event) => event.preventDefault()}>

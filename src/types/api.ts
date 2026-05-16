@@ -35,6 +35,9 @@ export interface ApiResponse<T> {
   success: boolean;
   message: string;
   data: T;
+  emailSent?: boolean;
+  emailMessage?: string;
+  emailErrors?: string[];
 }
 
 export interface ApiEnvelope<T> extends ApiResponse<T> {}

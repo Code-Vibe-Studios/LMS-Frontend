@@ -242,7 +242,7 @@ export function TeacherAssessmentsPage() {
         description={
           pendingAction?.type === "close"
             ? "Students will no longer be able to attempt this assessment after it is closed."
-            : "Publishing makes the assessment available to eligible students during its schedule window."
+            : "Publishing makes the assessment available to eligible students during its schedule window and sends them an email notification."
         }
         isLoading={publishMutation.isPending || closeMutation.isPending}
         open={Boolean(pendingAction)}

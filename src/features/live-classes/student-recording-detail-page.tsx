@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, LoaderCircle } from "lucide-react";
 
 import { RecordingStatusBadge } from "@/features/live-classes/components/recording-status-badge";
 import { SecureVideoPlayer } from "@/features/live-classes/components/secure-video-player";
@@ -21,6 +21,9 @@ export function StudentRecordingDetailPage({ recordingId }: { recordingId: strin
   const recordingQuery = useRecording(recordingId);
   const recording = recordingQuery.data;
   const playbackUrlQuery = usePlaybackUrl(recordingId, Boolean(recording?.playbackReady && recording?.visibleToStudents));
+  const canRequestPlayback = Boolean(recording?.playbackReady && recording?.visibleToStudents);
+  const isPreparingPlayback =
+    canRequestPlayback && !playbackUrlQuery.data?.playbackUrl && (playbackUrlQuery.isLoading || playbackUrlQuery.isFetching);
   const watermarkText = [user?.fullName, user?.email].filter(Boolean).join(" • ");
 
   if (recordingQuery.isLoading && !recording) {
@@ -67,23 +70,46 @@ export function StudentRecordingDetailPage({ recordingId }: { recordingId: strin
         <div className="space-y-6">
           {recording.playbackReady && recording.visibleToStudents && playbackUrlQuery.data?.playbackUrl ? (
             <SecureVideoPlayer
-              onRefreshAccessUrl={() => playbackUrlQuery.refetch()}
+              onRefreshAccessUrl={async () => {
+                const result = await playbackUrlQuery.refetch();
+
+                if (result.isError) {
+                  throw result.error;
+                }
+              }}
               src={playbackUrlQuery.data.playbackUrl}
               title={recording.sessionTitle}
               watermarkText={watermarkText || null}
             />
+          ) : isPreparingPlayback ? (
+            <Card className="space-y-4">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ocean-600">Playback status</p>
+              <div className="flex items-start gap-3">
+                <LoaderCircle className="mt-1 size-5 shrink-0 animate-spin text-ocean-600" />
+                <div>
+                  <h3 className="text-2xl font-semibold text-ink-900">Preparing secure playback</h3>
+                  <p className="mt-2 text-sm leading-6 text-ink-500">
+                    Loading a fresh signed playback URL. The recording will start only after secure access is ready.
+                  </p>
+                </div>
+              </div>
+            </Card>
           ) : (
             <Card className="space-y-4">
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ocean-600">Playback status</p>
               <h3 className="text-2xl font-semibold text-ink-900">
-                {recording.status === "FAILED"
+                {playbackUrlQuery.isError
+                  ? "Playback access unavailable"
+                  : recording.status === "FAILED"
                   ? "Recording unavailable"
                   : !recording.visibleToStudents
                     ? "Recording is not visible to students"
                     : "Recording is still processing"}
               </h3>
               <p className="text-sm leading-6 text-ink-500">
-                {recording.status === "FAILED"
+                {playbackUrlQuery.isError
+                  ? "Your secure playback URL could not be prepared. Refresh playback access and try again."
+                  : recording.status === "FAILED"
                   ? "This recording could not be finalized for playback."
                   : !recording.visibleToStudents
                     ? "Your institute has not released this recording to students."

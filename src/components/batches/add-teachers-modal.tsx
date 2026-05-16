@@ -93,7 +93,7 @@ export function AddTeachersModal({
               helperText={
                 noOptionsAvailable
                   ? "All available teachers in this institute are already assigned to this batch."
-                  : "Only teachers not already assigned to the batch are listed here."
+                  : "Only teachers not already assigned to the batch are listed here. Assigned users will receive email notification with class details."
               }
               label="Available teachers"
               options={options}

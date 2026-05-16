@@ -4,12 +4,22 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { getApiErrorMessage } from "@/lib/api/client";
+import { showEmailAwareSuccessToast } from "@/lib/api/email-notifications";
 import { queryKeys } from "@/lib/api/query-keys";
 import { batchesService } from "@/lib/api/services";
 import type { Batch, BatchStudent, BatchTeacher } from "@/types/entities";
 
 function isValidBatchId(batchId: number) {
   return Number.isFinite(batchId) && batchId > 0;
+}
+
+function asSentence(message: string) {
+  const trimmed = message.trim();
+  return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+}
+
+function trimTrailingPunctuation(message: string) {
+  return message.trim().replace(/[.!?]+$/, "");
 }
 
 function updateBatchCounts(
@@ -100,7 +110,13 @@ export function useAddBatchTeachers(batchId: number) {
     mutationFn: (payload: Parameters<typeof batchesService.addTeachers>[1]) => batchesService.addTeachers(batchId, payload),
     onSuccess: (response) => {
       updateBatchCounts(queryClient, batchId, "assignedTeachersCount", response.data.addedCount);
-      toast.success(response.message || "Teachers added successfully.");
+      const successMessage = response.message || "Teachers assigned to batch successfully.";
+      const successSentence = asSentence(successMessage);
+      showEmailAwareSuccessToast(response, {
+        success: successMessage,
+        emailSuccess: `${successSentence} Assignment details have been emailed to the teachers.`,
+        emailFailure: `${trimTrailingPunctuation(successMessage)}, but email notification could not be sent.`,
+      });
       queryClient.invalidateQueries({ queryKey: queryKeys.batchTeachers(batchId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.batch(batchId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.batches });
@@ -136,7 +152,13 @@ export function useRemoveBatchTeacher(batchId: number) {
       return { previousTeachers, previousBatch, previousBatches };
     },
     onSuccess: (response) => {
-      toast.success(response.message || "Teacher removed successfully.");
+      const successMessage = response.message || "Teacher removed from batch successfully.";
+      const successSentence = asSentence(successMessage);
+      showEmailAwareSuccessToast(response, {
+        success: successMessage,
+        emailSuccess: `${successSentence} Batch change notification has been emailed to the teacher.`,
+        emailFailure: `${trimTrailingPunctuation(successMessage)}, but email notification could not be sent.`,
+      });
     },
     onError: (error, _, context) => {
       queryClient.setQueryData(queryKeys.batchTeachers(batchId), context?.previousTeachers);
@@ -159,7 +181,13 @@ export function useAddBatchStudents(batchId: number) {
     mutationFn: (payload: Parameters<typeof batchesService.addStudents>[1]) => batchesService.addStudents(batchId, payload),
     onSuccess: (response) => {
       updateBatchCounts(queryClient, batchId, "assignedStudentsCount", response.data.addedCount);
-      toast.success(response.message || "Students added successfully.");
+      const successMessage = response.message || "Students assigned to batch successfully.";
+      const successSentence = asSentence(successMessage);
+      showEmailAwareSuccessToast(response, {
+        success: successMessage,
+        emailSuccess: `${successSentence} Class details have been emailed to the students.`,
+        emailFailure: `${trimTrailingPunctuation(successMessage)}, but email notification could not be sent.`,
+      });
       queryClient.invalidateQueries({ queryKey: queryKeys.batchStudents(batchId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.batch(batchId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.batches });
@@ -195,7 +223,13 @@ export function useRemoveBatchStudent(batchId: number) {
       return { previousStudents, previousBatch, previousBatches };
     },
     onSuccess: (response) => {
-      toast.success(response.message || "Student removed successfully.");
+      const successMessage = response.message || "Student removed from batch successfully.";
+      const successSentence = asSentence(successMessage);
+      showEmailAwareSuccessToast(response, {
+        success: successMessage,
+        emailSuccess: `${successSentence} Batch change notification has been emailed to the student.`,
+        emailFailure: `${trimTrailingPunctuation(successMessage)}, but email notification could not be sent.`,
+      });
     },
     onError: (error, _, context) => {
       queryClient.setQueryData(queryKeys.batchStudents(batchId), context?.previousStudents);

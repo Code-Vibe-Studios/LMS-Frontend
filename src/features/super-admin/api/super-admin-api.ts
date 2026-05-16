@@ -2,6 +2,7 @@
 
 import { apiClient } from "@/lib/api/client";
 import { API_ENDPOINTS } from "@/lib/api/endpoints";
+import { withEmailNotificationStatus } from "@/lib/api/email-notifications";
 import { buildListParams, normalizeEntity, normalizePaginatedResponse } from "@/lib/api/helpers";
 import type { PaginatedResponse } from "@/types/api";
 import type {
@@ -55,7 +56,7 @@ export const superAdminApi = {
   },
   async createInstituteAdmin(payload: CreateInstituteAdminPayload) {
     const response = await apiClient.post(API_ENDPOINTS.superAdmin.instituteAdmins.root, payload);
-    return normalizeEntity<SuperAdminUserSummary>(response.data);
+    return withEmailNotificationStatus(normalizeEntity<SuperAdminUserSummary>(response.data), response.data);
   },
   async listInstituteOptions() {
     const response: PaginatedResponse<InstituteListItem> = await superAdminApi.listInstitutes({

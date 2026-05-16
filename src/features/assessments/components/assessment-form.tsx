@@ -94,7 +94,7 @@ export function AssessmentForm({
         <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ocean-600">Assessment authoring</p>
         <h2 className="mt-3 font-display text-3xl text-ink-900">Configure the assessment</h2>
         <p className="mt-2 text-sm leading-6 text-ink-500">
-          Set scheduling, attempt rules, evaluation visibility, and question structure in one place.
+          Set scheduling, attempt rules, evaluation visibility, and question structure in one place. Assigned users will be notified by email after publishing.
         </p>
       </div>
 

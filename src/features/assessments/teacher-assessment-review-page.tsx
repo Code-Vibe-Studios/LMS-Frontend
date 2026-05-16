@@ -319,7 +319,7 @@ export function TeacherAssessmentReviewPage({
         confirmLabel={confirmAction === "release" ? "Release results" : "Finalize evaluation"}
         description={
           confirmAction === "release"
-            ? "Released results become visible to students who are eligible to view this assessment outcome."
+            ? "Released results become visible to eligible students, and result notifications are emailed."
             : "Finalizing locks the evaluation so the attempt is ready for result publication."
         }
         isLoading={finalizeEvaluationMutation.isPending || releaseResultsMutation.isPending || saveEvaluationMutation.isPending}

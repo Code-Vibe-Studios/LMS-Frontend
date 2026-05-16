@@ -11,8 +11,10 @@ import type {
   MeetingScope,
   RecordingListFilters,
   TeacherParticipantEventPayload,
+  TeacherRecordingEventPayload,
 } from "@/features/live-classes/types/live-class";
 import { getApiErrorMessage } from "@/lib/api/axios";
+import { showEmailAwareSuccessToast } from "@/lib/api/email-notifications";
 import { queryKeys } from "@/lib/api/queryKeys";
 
 function triggerBlobDownload(blob: Blob, fileName: string) {
@@ -87,7 +89,11 @@ export function useCreateLiveClass() {
   return useMutation({
     mutationFn: (payload: CreateLiveClassPayload) => liveClassesApi.createLiveClass(payload),
     onSuccess: (liveClass) => {
-      toast.success("Live class scheduled.");
+      showEmailAwareSuccessToast(liveClass, {
+        success: "Live class scheduled successfully.",
+        emailSuccess: "Live class scheduled successfully. Email notifications have been sent to assigned users.",
+        emailFailure: "Live class scheduled successfully, but email notification could not be sent.",
+      });
       queryClient.setQueryData(queryKeys.liveClassDetail("institute-admin", liveClass.sessionId), liveClass);
       invalidateLiveClassQueries(queryClient);
     },
@@ -103,7 +109,11 @@ export function useCancelLiveClass() {
   return useMutation({
     mutationFn: (sessionId: string) => liveClassesApi.cancelLiveClass(sessionId),
     onSuccess: (liveClass) => {
-      toast.success("Live class cancelled.");
+      showEmailAwareSuccessToast(liveClass, {
+        success: "Live class cancelled.",
+        emailSuccess: "Live class cancelled. Email notifications have been sent to assigned users.",
+        emailFailure: "Live class cancelled, but email notification could not be sent.",
+      });
       queryClient.setQueryData(queryKeys.liveClassDetail("institute-admin", liveClass.sessionId), liveClass);
       invalidateLiveClassQueries(queryClient);
     },
@@ -119,7 +129,9 @@ export function useStartLiveClass() {
   return useMutation({
     mutationFn: (sessionId: string) => liveClassesApi.startLiveClass(sessionId),
     onSuccess: (liveClass) => {
-      toast.success("Session started.");
+      showEmailAwareSuccessToast(liveClass, {
+        success: "Session started.",
+      });
       queryClient.setQueryData(queryKeys.liveClassDetail("teacher", liveClass.sessionId), liveClass);
       invalidateLiveClassQueries(queryClient);
     },
@@ -143,7 +155,9 @@ export function useEndLiveClass() {
       reason?: string;
     }) => liveClassesApi.endLiveClass(scope, sessionId, reason),
     onSuccess: (liveClass) => {
-      toast.success("Session ended.");
+      showEmailAwareSuccessToast(liveClass, {
+        success: "Session ended.",
+      });
       queryClient.setQueryData(queryKeys.liveClassDetail("teacher", liveClass.sessionId), liveClass);
       queryClient.setQueryData(queryKeys.liveClassDetail("student", liveClass.sessionId), liveClass);
       queryClient.setQueryData(queryKeys.liveClassDetail("institute-admin", liveClass.sessionId), liveClass);
@@ -163,6 +177,26 @@ export function useTeacherParticipantEvent(options?: { silent?: boolean }) {
     onError: (error) => {
       if (!options?.silent) {
         toast.error(getApiErrorMessage(error, "Unable to capture this participant event."));
+      }
+    },
+  });
+}
+
+export function useTeacherRecordingEvent(options?: { silent?: boolean }) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ sessionId, payload }: { sessionId: string; payload: TeacherRecordingEventPayload }) =>
+      liveClassesApi.recordTeacherRecordingEvent(sessionId, payload),
+    onSuccess: (_, { sessionId }) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.liveClassDetail("teacher", sessionId), refetchType: "active" });
+      queryClient.invalidateQueries({ queryKey: queryKeys.liveClassDetail("student", sessionId), refetchType: "active" });
+      queryClient.invalidateQueries({ queryKey: queryKeys.liveClassDetail("institute-admin", sessionId), refetchType: "active" });
+      queryClient.invalidateQueries({ queryKey: queryKeys.recordingsRoot, refetchType: "active" });
+    },
+    onError: (error) => {
+      if (!options?.silent) {
+        toast.error(getApiErrorMessage(error, "Unable to update recording status."));
       }
     },
   });
@@ -209,12 +243,13 @@ export function useDownloadAttendance() {
   });
 }
 
-export function useRecordings(filters: RecordingListFilters = {}, options?: { enabled?: boolean }) {
+export function useRecordings(filters: RecordingListFilters = {}, options?: { enabled?: boolean; refetchInterval?: number | false }) {
   return useQuery({
     queryKey: queryKeys.recordingsList(filters),
     queryFn: () => liveClassesApi.listRecordings(filters),
     placeholderData: (previousData) => previousData,
     enabled: options?.enabled ?? true,
+    refetchInterval: options?.refetchInterval,
   });
 }
 

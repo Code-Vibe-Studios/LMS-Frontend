@@ -196,7 +196,7 @@ export function TeacherAssessmentDetailPage({ assessmentId }: { assessmentId: nu
         description={
           pendingAction === "close"
             ? "Students will lose access to active attempts and no new attempts can start after closure."
-            : "Students assigned to this batch will be able to view the assessment once it is published."
+            : "Students assigned to this batch will be able to view the assessment once it is published and will receive an email notification."
         }
         isLoading={publishMutation.isPending || closeMutation.isPending}
         open={Boolean(pendingAction)}

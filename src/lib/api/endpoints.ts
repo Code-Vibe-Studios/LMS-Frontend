@@ -51,6 +51,7 @@ export const API_ENDPOINTS = {
       start: (id: string) => `/api/v1/teacher/live-classes/${id}/start`,
       end: (id: string) => `/api/v1/teacher/live-classes/${id}/end`,
       events: (id: string) => `/api/v1/teacher/live-classes/${id}/events`,
+      recordingEvents: (id: string) => `/api/v1/teacher/live-classes/${id}/recording-events`,
     },
     student: {
       root: "/api/v1/student/live-classes",

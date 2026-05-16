@@ -52,7 +52,18 @@ export function StudentLiveClassSessionPage({ sessionId }: { sessionId: string }
   );
   const joinMutation = useStudentJoinLiveClass();
   const leaveMutation = useStudentLeaveLiveClass();
-  const canEnterMeeting = Boolean(meetingQuery.data?.canJoin);
+  const meetingRoomName = meetingQuery.data?.roomName.trim() ?? "";
+  const liveClassRoomName = liveClass?.roomName.trim() ?? "";
+  const meetingRoomMismatch = Boolean(meetingRoomName && liveClassRoomName && meetingRoomName !== liveClassRoomName);
+  const canEnterMeeting = Boolean(meetingQuery.data?.canJoin && meetingRoomName && !meetingRoomMismatch);
+  const meetingPayloadError = meetingQuery.data
+    ? !meetingRoomName
+      ? "The backend meeting payload did not include a room name for this live class."
+      : meetingRoomMismatch
+        ? "The backend meeting room does not match the live class room name. We’ll keep checking for the corrected classroom."
+        : null
+    : null;
+  const returnPath = toLmsPath(meetingQuery.data?.returnUrl) ?? APP_ROUTES.studentLiveClasses;
 
   useEffect(() => {
     if (!liveClass) {
@@ -72,7 +83,7 @@ export function StudentLiveClassSessionPage({ sessionId }: { sessionId: string }
   async function markLeaveAndExit() {
     if (!joinedRef.current || leftRef.current) {
       startTransition(() => {
-        router.push(APP_ROUTES.studentLiveClasses);
+        router.push(returnPath);
       });
       return;
     }
@@ -80,7 +91,7 @@ export function StudentLiveClassSessionPage({ sessionId }: { sessionId: string }
     leftRef.current = true;
     await leaveMutation.mutateAsync(sessionId);
     startTransition(() => {
-      router.push(APP_ROUTES.studentLiveClasses);
+      router.push(returnPath);
     });
   }
 
@@ -140,6 +151,8 @@ export function StudentLiveClassSessionPage({ sessionId }: { sessionId: string }
         <InlineError message={getApiErrorMessage(meetingQuery.error, "Unable to prepare secure access for this live class.")} />
       ) : null}
 
+      {meetingPayloadError && liveClass.status === "LIVE" ? <InlineError message={meetingPayloadError} /> : null}
+
       <RecordingLifecyclePanel
         liveClass={liveClass}
         availableHref={liveClass.recordingStatus === "AVAILABLE" ? APP_ROUTES.studentRecordings : undefined}
@@ -151,8 +164,11 @@ export function StudentLiveClassSessionPage({ sessionId }: { sessionId: string }
         <div className="space-y-6">
           {liveClass.status === "LIVE" && meetingQuery.data && canEnterMeeting ? (
             <JitsiSessionEmbed
+              autoRecordingEnabled={false}
               meeting={meetingQuery.data}
               mode="student"
+              recordingStatus={meetingQuery.data.recordingStatus ?? liveClass.recordingStatus}
+              returnTo={returnPath}
               onJoined={() => {
                 if (!joinedRef.current) {
                   joinedRef.current = true;
@@ -241,4 +257,21 @@ function MetadataItem({ label, value }: { label: string; value: string }) {
       <p className="mt-2 font-medium text-ink-900">{value || "—"}</p>
     </div>
   );
+}
+
+function toLmsPath(returnUrl?: string | null) {
+  if (!returnUrl?.trim()) {
+    return null;
+  }
+
+  if (returnUrl.startsWith("/")) {
+    return returnUrl;
+  }
+
+  try {
+    const parsedUrl = new URL(returnUrl);
+    return `${parsedUrl.pathname}${parsedUrl.search}${parsedUrl.hash}`;
+  } catch {
+    return null;
+  }
 }

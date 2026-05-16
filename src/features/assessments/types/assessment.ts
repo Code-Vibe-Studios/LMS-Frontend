@@ -1,3 +1,5 @@
+import type { WithEmailNotificationStatus } from "@/lib/api/email-notifications";
+
 export type AssessmentStatus = "DRAFT" | "PUBLISHED" | "CLOSED";
 export type AssessmentType = "PRACTICE" | "QUIZ" | "EXAM" | "GRADED";
 export type ResultPublishMode = "IMMEDIATE" | "AFTER_EVALUATION" | "MANUAL_RELEASE";
@@ -49,7 +51,7 @@ export interface AssessmentQuestion {
   expectedAnswerGuidance?: string;
 }
 
-export interface AssessmentSummary {
+export interface AssessmentSummary extends WithEmailNotificationStatus {
   id: number;
   title: string;
   description?: string | null;
@@ -118,7 +120,7 @@ export interface AssessmentAttemptQuestion extends AssessmentQuestion {
   evaluation?: AssessmentQuestionEvaluation | null;
 }
 
-export interface AssessmentAttempt {
+export interface AssessmentAttempt extends WithEmailNotificationStatus {
   attemptId: number;
   assessmentId: number;
   attemptNumber: number;

@@ -14,6 +14,7 @@ import type {
   TeacherSubmissionFilters,
 } from "@/features/assessments/types/assessment";
 import { getApiErrorMessage } from "@/lib/api/client";
+import { showEmailAwareSuccessToast } from "@/lib/api/email-notifications";
 import { queryKeys } from "@/lib/api/queryKeys";
 
 function invalidateTeacherAssessmentQueries(queryClient: ReturnType<typeof useQueryClient>) {
@@ -64,7 +65,11 @@ export function useCreateAssessmentMutation() {
   return useMutation({
     mutationFn: (payload: AssessmentUpsertPayload) => assessmentApi.createTeacherAssessment(payload),
     onSuccess: (assessment) => {
-      toast.success("Assessment created.");
+      showEmailAwareSuccessToast(assessment, {
+        success: "Assessment created. Assigned students will be notified by email after publishing.",
+        emailSuccess: "Assessment created. Assigned students have been notified by email.",
+        emailFailure: "Assessment created, but email notification could not be sent.",
+      });
       queryClient.setQueryData(queryKeys.teacherAssessmentDetail(assessment.id), assessment);
       invalidateAllAssessmentQueries(queryClient);
     },
@@ -81,7 +86,9 @@ export function useUpdateAssessmentMutation() {
     mutationFn: ({ assessmentId, payload }: { assessmentId: number; payload: AssessmentUpsertPayload }) =>
       assessmentApi.updateTeacherAssessment(assessmentId, payload),
     onSuccess: (assessment) => {
-      toast.success("Assessment updated.");
+      showEmailAwareSuccessToast(assessment, {
+        success: "Assessment updated.",
+      });
       queryClient.setQueryData(queryKeys.teacherAssessmentDetail(assessment.id), assessment);
       invalidateAllAssessmentQueries(queryClient);
     },
@@ -97,7 +104,11 @@ export function usePublishAssessmentMutation() {
   return useMutation({
     mutationFn: (assessmentId: number) => assessmentApi.publishTeacherAssessment(assessmentId),
     onSuccess: (assessment) => {
-      toast.success("Assessment published.");
+      showEmailAwareSuccessToast(assessment, {
+        success: "Assessment published successfully.",
+        emailSuccess: "Assessment published successfully. Assigned students have been notified by email.",
+        emailFailure: "Assessment published successfully, but email notification could not be sent.",
+      });
       queryClient.setQueryData(queryKeys.teacherAssessmentDetail(assessment.id), assessment);
       invalidateAllAssessmentQueries(queryClient);
     },
@@ -113,7 +124,9 @@ export function useCloseAssessmentMutation() {
   return useMutation({
     mutationFn: (assessmentId: number) => assessmentApi.closeTeacherAssessment(assessmentId),
     onSuccess: (assessment) => {
-      toast.success("Assessment closed.");
+      showEmailAwareSuccessToast(assessment, {
+        success: "Assessment closed.",
+      });
       queryClient.setQueryData(queryKeys.teacherAssessmentDetail(assessment.id), assessment);
       invalidateAllAssessmentQueries(queryClient);
     },
@@ -154,7 +167,9 @@ export function useSaveEvaluationMutation() {
       payload: EvaluateAttemptPayload;
     }) => assessmentApi.saveTeacherEvaluation(assessmentId, attemptId, payload),
     onSuccess: (attempt) => {
-      toast.success("Evaluation saved.");
+      showEmailAwareSuccessToast(attempt, {
+        success: "Evaluation saved.",
+      });
       queryClient.setQueryData(
         queryKeys.teacherAssessmentAttempt(attempt.assessmentId, attempt.attemptId),
         attempt,
@@ -174,7 +189,9 @@ export function useFinalizeEvaluationMutation() {
     mutationFn: ({ assessmentId, attemptId }: { assessmentId: number; attemptId: number }) =>
       assessmentApi.finalizeTeacherEvaluation(assessmentId, attemptId),
     onSuccess: (attempt) => {
-      toast.success("Evaluation finalized.");
+      showEmailAwareSuccessToast(attempt, {
+        success: "Evaluation finalized.",
+      });
       queryClient.setQueryData(
         queryKeys.teacherAssessmentAttempt(attempt.assessmentId, attempt.attemptId),
         attempt,
@@ -193,7 +210,11 @@ export function useReleaseResultsMutation() {
   return useMutation({
     mutationFn: (assessmentId: number) => assessmentApi.releaseTeacherResults(assessmentId),
     onSuccess: (assessment) => {
-      toast.success("Results released.");
+      showEmailAwareSuccessToast(assessment, {
+        success: "Results released.",
+        emailSuccess: "Results released. Students have been notified by email.",
+        emailFailure: "Results released, but email notification could not be sent.",
+      });
       queryClient.setQueryData(queryKeys.teacherAssessmentDetail(assessment.id), assessment);
       invalidateAllAssessmentQueries(queryClient);
     },
