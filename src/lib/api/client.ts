@@ -4,6 +4,7 @@ import axios, { AxiosHeaders, type AxiosError, type AxiosRequestConfig } from "a
 
 import { API_BASE_URL } from "@/config/env";
 import { APP_ROUTES } from "@/lib/constants/routes";
+import { isSignedStorageUrl } from "@/lib/storage/signed-url";
 import { useAuthStore } from "@/store/auth-store";
 import type { ApiErrorPayload } from "@/types/api";
 
@@ -18,6 +19,36 @@ export const apiClient = axios.create({
   },
   withCredentials: false,
 });
+
+export const storageClient = axios.create({
+  withCredentials: false,
+  timeout: 120_000,
+});
+
+function resolveRequestUrl(config: AxiosRequestConfig) {
+  const requestUrl = config.url;
+
+  if (!requestUrl) {
+    return null;
+  }
+
+  if (/^https?:\/\//i.test(requestUrl)) {
+    return requestUrl;
+  }
+
+  const baseUrl = typeof config.baseURL === "string" ? config.baseURL : API_BASE_URL;
+  const normalizedBase = baseUrl.replace(/\/$/, "");
+  const normalizedPath = requestUrl.startsWith("/") ? requestUrl : `/${requestUrl}`;
+
+  return `${normalizedBase}${normalizedPath}`;
+}
+
+function removeAuthorizationHeader(config: AxiosRequestConfig) {
+  const headers = new AxiosHeaders(config.headers as AxiosHeaders | Record<string, string> | undefined);
+  headers.delete("Authorization");
+  headers.delete("authorization");
+  config.headers = headers;
+}
 
 function formatApiErrorValue(value: unknown): string | undefined {
   if (typeof value === "string" && value.trim()) {
@@ -47,14 +78,26 @@ function formatApiErrorValue(value: unknown): string | undefined {
 }
 
 apiClient.interceptors.request.use((config) => {
+  const resolvedUrl = resolveRequestUrl(config);
+
+  if (isSignedStorageUrl(resolvedUrl)) {
+    removeAuthorizationHeader(config);
+    return config;
+  }
+
   const { token, tokenType } = useAuthStore.getState();
 
   if (token) {
-    const headers = AxiosHeaders.from(config.headers);
+    const headers = new AxiosHeaders(config.headers as AxiosHeaders | Record<string, string> | undefined);
     headers.set("Authorization", `${tokenType ?? "Bearer"} ${token}`);
     config.headers = headers;
   }
 
+  return config;
+});
+
+storageClient.interceptors.request.use((config) => {
+  removeAuthorizationHeader(config);
   return config;
 });
 

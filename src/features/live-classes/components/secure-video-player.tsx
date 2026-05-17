@@ -5,24 +5,25 @@ import { AlertTriangle, RefreshCcw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { streamVideo } from "@/lib/r2-download";
 
 export function SecureVideoPlayer({
   title,
   src,
+  expiresAt,
   watermarkText,
   onRefreshAccessUrl,
 }: {
   title: string;
   src: string;
+  expiresAt?: string | null;
   watermarkText?: string | null;
-  onRefreshAccessUrl?: () => Promise<unknown> | void;
+  onRefreshAccessUrl?: () => Promise<{ url: string; expiresAt?: string | null } | null>;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const hasRetriedRef = useRef(false);
   const [playerError, setPlayerError] = useState<string | null>(null);
 
   useEffect(() => {
-    hasRetriedRef.current = false;
     setPlayerError(null);
   }, [src]);
 
@@ -33,30 +34,18 @@ export function SecureVideoPlayer({
     }
 
     try {
-      await onRefreshAccessUrl();
+      const next = await onRefreshAccessUrl();
+
+      if (!next?.url) {
+        throw new Error("No refreshed playback URL returned.");
+      }
+
       setPlayerError(null);
       return true;
     } catch {
       setPlayerError("We couldn't refresh this recording automatically.");
       return false;
     }
-  });
-
-  const handleError = useEffectEvent(async () => {
-    if (!onRefreshAccessUrl) {
-      setPlayerError("Secure playback could not be loaded.");
-      return;
-    }
-
-    if (!hasRetriedRef.current) {
-      hasRetriedRef.current = true;
-      setPlayerError("Playback URL may have expired. Refreshing secure access.");
-      await refreshAccessUrl();
-
-      return;
-    }
-
-    setPlayerError("Secure playback could not be loaded.");
   });
 
   useEffect(() => {
@@ -66,13 +55,37 @@ export function SecureVideoPlayer({
       return;
     }
 
-    const onError = () => void handleError();
-    video.addEventListener("error", onError);
+    try {
+      const streamSession = streamVideo({
+        videoElement: video,
+        signedUrl: src,
+        expiresAt,
+        onRefreshSignedUrl: onRefreshAccessUrl
+          ? async () => {
+              const refreshed = await onRefreshAccessUrl();
 
-    return () => {
-      video.removeEventListener("error", onError);
-    };
-  }, [handleError, src]);
+              if (!refreshed?.url) {
+                return null;
+              }
+
+              return {
+                signedUrl: refreshed.url,
+                expiresAt: refreshed.expiresAt ?? null,
+              };
+            }
+          : undefined,
+        onStreamError: (message) => {
+          setPlayerError(message);
+        },
+      });
+
+      return () => {
+        streamSession.dispose();
+      };
+    } catch {
+      setPlayerError("Secure playback could not be loaded.");
+    }
+  }, [expiresAt, onRefreshAccessUrl, src]);
 
   return (
     <Card className="space-y-4">

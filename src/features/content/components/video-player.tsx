@@ -5,26 +5,28 @@ import { AlertTriangle, RefreshCcw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { streamVideo } from "@/lib/r2-download";
 
 const milestones = [10, 25, 50, 75, 100];
 
 export function VideoPlayer({
   title,
   src,
+  expiresAt,
   initialProgress = 0,
   onProgress,
   onRefreshAccessUrl,
 }: {
   title: string;
   src: string;
+  expiresAt?: string | null;
   initialProgress?: number | null;
   onProgress: (payload: { progressPercent: number; positionSeconds: number; completed: boolean }) => void;
-  onRefreshAccessUrl: () => Promise<unknown> | void;
+  onRefreshAccessUrl: () => Promise<{ url: string; expiresAt?: string | null } | null>;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const sentMilestonesRef = useRef<Set<number>>(new Set());
   const lastHeartbeatRef = useRef(0);
-  const hasRetriedRef = useRef(false);
   const [playerError, setPlayerError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -38,7 +40,6 @@ export function VideoPlayer({
 
     sentMilestonesRef.current = sentMilestones;
     lastHeartbeatRef.current = 0;
-    hasRetriedRef.current = false;
     setPlayerError(null);
   }, [initialProgress, src]);
 
@@ -78,22 +79,20 @@ export function VideoPlayer({
     emitProgress(100, Math.round(video?.duration ?? 0), true);
   });
 
-  const handleError = useEffectEvent(async () => {
-    if (!hasRetriedRef.current) {
-      hasRetriedRef.current = true;
-      setPlayerError("Secure playback access may have expired. Refreshing access.");
+  const handleManualRefresh = useEffectEvent(async () => {
+    setPlayerError("Refreshing secure playback access.");
 
-      try {
-        await onRefreshAccessUrl();
-        setPlayerError(null);
-      } catch {
-        setPlayerError("We couldn't refresh video access automatically. Try again.");
+    try {
+      const refreshed = await onRefreshAccessUrl();
+
+      if (!refreshed?.url) {
+        throw new Error("No refreshed URL returned.");
       }
 
-      return;
+      setPlayerError(null);
+    } catch {
+      setPlayerError("We couldn't refresh video access automatically. Try again.");
     }
-
-    setPlayerError("The video could not be loaded with the current secure access.");
   });
 
   useEffect(() => {
@@ -105,18 +104,52 @@ export function VideoPlayer({
 
     const onTimeUpdate = () => handleTimeUpdate();
     const onEnded = () => handleEnded();
-    const onError = () => void handleError();
 
     video.addEventListener("timeupdate", onTimeUpdate);
     video.addEventListener("ended", onEnded);
-    video.addEventListener("error", onError);
 
     return () => {
       video.removeEventListener("timeupdate", onTimeUpdate);
       video.removeEventListener("ended", onEnded);
-      video.removeEventListener("error", onError);
     };
-  }, [handleEnded, handleError, handleTimeUpdate, src]);
+  }, [handleEnded, handleTimeUpdate, src]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+
+    if (!video) {
+      return;
+    }
+
+    try {
+      const streamSession = streamVideo({
+        videoElement: video,
+        signedUrl: src,
+        expiresAt,
+        onRefreshSignedUrl: async () => {
+          const refreshed = await onRefreshAccessUrl();
+
+          if (!refreshed?.url) {
+            return null;
+          }
+
+          return {
+            signedUrl: refreshed.url,
+            expiresAt: refreshed.expiresAt ?? null,
+          };
+        },
+        onStreamError: (message) => {
+          setPlayerError(message);
+        },
+      });
+
+      return () => {
+        streamSession.dispose();
+      };
+    } catch {
+      setPlayerError("The video could not be loaded with the current secure access.");
+    }
+  }, [expiresAt, onRefreshAccessUrl, src]);
 
   return (
     <Card className="space-y-4">
@@ -145,7 +178,7 @@ export function VideoPlayer({
             <AlertTriangle className="mt-0.5 size-4 shrink-0" />
             <span>{playerError}</span>
           </div>
-          <Button type="button" variant="outline" onClick={() => void onRefreshAccessUrl()}>
+          <Button type="button" variant="outline" onClick={() => void handleManualRefresh()}>
             <RefreshCcw className="size-4" />
             Refresh secure access
           </Button>

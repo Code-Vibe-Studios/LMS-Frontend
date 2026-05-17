@@ -5,6 +5,7 @@ import axios, { AxiosHeaders } from "axios";
 import { apiClient, getApiErrorMessage } from "@/lib/api/axios";
 import { API_ENDPOINTS } from "@/lib/api/endpoints";
 import { withEmailNotificationStatus } from "@/lib/api/email-notifications";
+import { uploadFileToSignedUrl } from "@/lib/r2-upload";
 import {
   buildListParams,
   normalizeArrayPayload,
@@ -436,47 +437,39 @@ export const teacherContentApi = {
   async uploadFile(
     init: TeacherContentUploadInitResponse,
     file: File,
-    onProgress?: (progress: number) => void,
+    options?: {
+      signal?: AbortSignal;
+      retries?: number;
+      timeoutMs?: number;
+      onProgress?: (progress: number) => void;
+    },
   ) {
     const headers = AxiosHeaders.from(init.uploadHeaders);
+    const headerContentTypeValue =
+      headers.get("Content-Type") ??
+      headers.get("content-type") ??
+      init.signedContentType ??
+      null;
+    const headerContentType = typeof headerContentTypeValue === "string" ? headerContentTypeValue : null;
 
-    if (init.signedContentType && file.type && init.signedContentType.toLowerCase() !== file.type.toLowerCase()) {
-      throw new Error(
-        `Upload signature expects Content-Type ${init.signedContentType}, but the selected file reports ${file.type}.`,
-      );
-    }
-
-    if (file.type) {
-      headers.set("Content-Type", file.type);
-    } else if (init.signedContentType) {
-      headers.set("Content-Type", init.signedContentType);
-    } else if (!headers.has("Content-Type") && !headers.has("content-type") && file.type) {
-      headers.set("Content-Type", file.type);
-    }
-
-    const response = await axios.put(init.uploadUrl, file, {
-      headers,
-      maxBodyLength: Number.POSITIVE_INFINITY,
-      maxContentLength: Number.POSITIVE_INFINITY,
-      onUploadProgress: (event) => {
-        if (!event.total) {
-          return;
-        }
-
-        onProgress?.((event.loaded / event.total) * 100);
-      },
-      transformRequest: (requestBody) => requestBody,
-      withCredentials: false,
+    const result = await uploadFileToSignedUrl({
+      signedUrl: init.uploadUrl,
+      file,
+      uploadHeaders: init.uploadHeaders,
+      contentType: headerContentType,
+      signal: options?.signal,
+      retries: options?.retries,
+      timeoutMs: options?.timeoutMs,
+      onProgress: options?.onProgress
+        ? (payload) => {
+            options.onProgress?.(payload.progressPercent);
+          }
+        : undefined,
     });
-    const etag = response.headers.etag ?? response.headers.ETag;
-    const rawEtag = typeof etag === "string" ? etag : null;
 
     return {
-      rawEtag,
-      etag:
-        typeof rawEtag === "string"
-          ? rawEtag.replace(/^W\//, "").replaceAll('"', "")
-          : null,
+      rawEtag: result.rawEtag ?? null,
+      etag: result.etag ?? null,
     };
   },
   async completeUpload(payload: TeacherContentCompleteUploadPayload) {
