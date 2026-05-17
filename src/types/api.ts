@@ -20,6 +20,8 @@ export interface ListParams {
   courseId?: string;
   batchId?: string;
   teacherId?: string;
+  dateFrom?: string;
+  dateTo?: string;
   contentType?: string;
   type?: string;
   assessmentType?: string;

@@ -72,8 +72,11 @@ export const API_ENDPOINTS = {
     teacher: {
       root: "/api/v1/teacher/assessments",
       detail: (id: number | string) => `/api/v1/teacher/assessments/${id}`,
+      duplicate: (id: number | string) => `/api/v1/teacher/assessments/${id}/duplicate`,
       publish: (id: number | string) => `/api/v1/teacher/assessments/${id}/publish`,
       close: (id: number | string) => `/api/v1/teacher/assessments/${id}/close`,
+      archive: (id: number | string) => `/api/v1/teacher/assessments/${id}/archive`,
+      analytics: (id: number | string) => `/api/v1/teacher/assessments/${id}/analytics`,
       submissions: (id: number | string) => `/api/v1/teacher/assessments/${id}/submissions`,
       submissionDetail: (id: number | string, attemptId: number | string) =>
         `/api/v1/teacher/assessments/${id}/submissions/${attemptId}`,
@@ -81,7 +84,18 @@ export const API_ENDPOINTS = {
         `/api/v1/teacher/assessments/${id}/submissions/${attemptId}/evaluation`,
       finalizeEvaluation: (id: number | string, attemptId: number | string) =>
         `/api/v1/teacher/assessments/${id}/submissions/${attemptId}/finalize-evaluation`,
+      publishResult: (id: number | string, attemptId: number | string) =>
+        `/api/v1/teacher/assessments/${id}/submissions/${attemptId}/result/publish`,
+      reminderEvaluators: (id: number | string) => `/api/v1/teacher/assessments/${id}/submissions/reminders`,
       releaseResults: (id: number | string) => `/api/v1/teacher/assessments/${id}/results/release`,
+    },
+    teacherAttempts: {
+      detail: (attemptId: number | string) => `/api/v1/teacher/assessment-attempts/${attemptId}`,
+      evaluate: (attemptId: number | string) => `/api/v1/teacher/assessment-attempts/${attemptId}/evaluation`,
+      finalizeEvaluation: (attemptId: number | string) =>
+        `/api/v1/teacher/assessment-attempts/${attemptId}/finalize-evaluation`,
+      publishResult: (attemptId: number | string) =>
+        `/api/v1/teacher/assessment-attempts/${attemptId}/result/publish`,
     },
     student: {
       root: "/api/v1/student/assessments",
@@ -93,6 +107,8 @@ export const API_ENDPOINTS = {
       submitAttempt: (id: number | string, attemptId: number | string) =>
         `/api/v1/student/assessments/${id}/attempts/${attemptId}/submit`,
       result: (id: number | string) => `/api/v1/student/assessments/${id}/result`,
+      attemptDetail: (attemptId: number | string) => `/api/v1/student/assessment-attempts/${attemptId}`,
+      resultByAttempt: (attemptId: number | string) => `/api/v1/student/results/${attemptId}`,
     },
     instituteAdmin: {
       root: "/api/v1/institute-admin/assessments",

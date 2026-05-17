@@ -28,9 +28,12 @@ export const APP_ROUTES = {
   teacherAssessmentCreate: "/teacher/assessments/create",
   teacherAssessmentDetail: (id: number | string) => `/teacher/assessments/${id}`,
   teacherAssessmentEdit: (id: number | string) => `/teacher/assessments/${id}/edit`,
+  teacherAssessmentAnalytics: (id: number | string) => `/teacher/assessments/${id}/analytics`,
   teacherAssessmentSubmissions: (id: number | string) => `/teacher/assessments/${id}/submissions`,
   teacherAssessmentSubmissionDetail: (id: number | string, attemptId: number | string) =>
     `/teacher/assessments/${id}/submissions/${attemptId}`,
+  teacherAssessmentAttemptEvaluate: (attemptId: number | string) =>
+    `/teacher/assessment-attempts/${attemptId}/evaluate`,
   teacherLiveClasses: "/teacher/live-classes",
   teacherLiveClassDetail: (sessionId: string) => `/teacher/live-classes/${sessionId}`,
   teacherContent: "/teacher/content",
@@ -43,6 +46,7 @@ export const APP_ROUTES = {
   studentAssessmentAttempt: (id: number | string) => `/student/assessments/${id}/attempt`,
   studentAssessmentSubmitted: (id: number | string) => `/student/assessments/${id}/submitted`,
   studentAssessmentResult: (id: number | string) => `/student/assessments/${id}/result`,
+  studentResultByAttempt: (attemptId: number | string) => `/student/results/${attemptId}`,
   studentLiveClasses: "/student/live-classes",
   studentLiveClassDetail: (sessionId: string) => `/student/live-classes/${sessionId}`,
   studentRecordings: "/student/recordings",

@@ -6,8 +6,13 @@ import { toast } from "sonner";
 import { assessmentApi } from "@/features/assessments/api/assessment-api";
 import type {
   AssessmentUpsertPayload,
+  BulkPublishResultsPayload,
+  CloseAssessmentPayload,
+  EmailNotificationRequest,
   EvaluateAttemptPayload,
   InstituteAssessmentFilters,
+  PublishAssessmentPayload,
+  PublishResultPayload,
   SaveAttemptAnswerPayload,
   StudentAssessmentFilters,
   TeacherAssessmentFilters,
@@ -20,14 +25,17 @@ import { queryKeys } from "@/lib/api/queryKeys";
 function invalidateTeacherAssessmentQueries(queryClient: ReturnType<typeof useQueryClient>) {
   queryClient.invalidateQueries({ queryKey: queryKeys.teacherAssessmentsRoot, refetchType: "active" });
   queryClient.invalidateQueries({ queryKey: queryKeys.teacherAssessmentDetails, refetchType: "active" });
+  queryClient.invalidateQueries({ queryKey: queryKeys.teacherAssessmentAnalytics, refetchType: "active" });
   queryClient.invalidateQueries({ queryKey: queryKeys.teacherAssessmentSubmissions, refetchType: "active" });
   queryClient.invalidateQueries({ queryKey: queryKeys.teacherAssessmentAttempts, refetchType: "active" });
+  queryClient.invalidateQueries({ queryKey: queryKeys.teacherAssessmentAttemptsById, refetchType: "active" });
 }
 
 function invalidateStudentAssessmentQueries(queryClient: ReturnType<typeof useQueryClient>) {
   queryClient.invalidateQueries({ queryKey: queryKeys.studentAssessmentsRoot, refetchType: "active" });
   queryClient.invalidateQueries({ queryKey: queryKeys.studentAssessmentDetails, refetchType: "active" });
   queryClient.invalidateQueries({ queryKey: queryKeys.studentAssessmentAttempts, refetchType: "active" });
+  queryClient.invalidateQueries({ queryKey: queryKeys.studentAssessmentAttemptsById, refetchType: "active" });
   queryClient.invalidateQueries({ queryKey: queryKeys.studentAssessmentResults, refetchType: "active" });
 }
 
@@ -57,6 +65,24 @@ export function useTeacherAssessment(assessmentId: number, enabled = true) {
     queryFn: () => assessmentApi.getTeacherAssessment(assessmentId),
     enabled: enabled && Number.isFinite(assessmentId) && assessmentId > 0,
   });
+}
+
+export function useTeacherAssessmentAnalytics(assessmentId: number, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.teacherAssessmentAnalyticsDetail(assessmentId),
+    queryFn: () => assessmentApi.getTeacherAssessmentAnalytics(assessmentId),
+    enabled: enabled && Number.isFinite(assessmentId) && assessmentId > 0,
+  });
+}
+
+function normalizeAssessmentActionInput<TPayload extends object>(
+  input: number | { assessmentId: number; payload?: TPayload },
+) {
+  if (typeof input === "number") {
+    return { assessmentId: input, payload: undefined as TPayload | undefined };
+  }
+
+  return input;
 }
 
 export function useCreateAssessmentMutation() {
@@ -102,7 +128,10 @@ export function usePublishAssessmentMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (assessmentId: number) => assessmentApi.publishTeacherAssessment(assessmentId),
+    mutationFn: (input: number | { assessmentId: number; payload?: PublishAssessmentPayload }) => {
+      const { assessmentId, payload } = normalizeAssessmentActionInput<PublishAssessmentPayload>(input);
+      return assessmentApi.publishTeacherAssessment(assessmentId, payload);
+    },
     onSuccess: (assessment) => {
       showEmailAwareSuccessToast(assessment, {
         success: "Assessment published successfully.",
@@ -122,7 +151,10 @@ export function useCloseAssessmentMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (assessmentId: number) => assessmentApi.closeTeacherAssessment(assessmentId),
+    mutationFn: (input: number | { assessmentId: number; payload?: CloseAssessmentPayload }) => {
+      const { assessmentId, payload } = normalizeAssessmentActionInput<CloseAssessmentPayload>(input);
+      return assessmentApi.closeTeacherAssessment(assessmentId, payload);
+    },
     onSuccess: (assessment) => {
       showEmailAwareSuccessToast(assessment, {
         success: "Assessment closed.",
@@ -132,6 +164,42 @@ export function useCloseAssessmentMutation() {
     },
     onError: (error) => {
       toast.error(getApiErrorMessage(error, "Unable to close this assessment."));
+    },
+  });
+}
+
+export function useArchiveAssessmentMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (assessmentId: number) => assessmentApi.archiveTeacherAssessment(assessmentId),
+    onSuccess: (assessment) => {
+      showEmailAwareSuccessToast(assessment, {
+        success: "Assessment archived.",
+      });
+      queryClient.setQueryData(queryKeys.teacherAssessmentDetail(assessment.id), assessment);
+      invalidateAllAssessmentQueries(queryClient);
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, "Unable to archive this assessment."));
+    },
+  });
+}
+
+export function useDuplicateAssessmentMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (assessmentId: number) => assessmentApi.duplicateTeacherAssessment(assessmentId),
+    onSuccess: (assessment) => {
+      showEmailAwareSuccessToast(assessment, {
+        success: "Assessment duplicated as a draft.",
+      });
+      queryClient.setQueryData(queryKeys.teacherAssessmentDetail(assessment.id), assessment);
+      invalidateAllAssessmentQueries(queryClient);
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, "Unable to duplicate this assessment."));
     },
   });
 }
@@ -150,6 +218,14 @@ export function useTeacherSubmissionAttempt(assessmentId: number, attemptId: num
     queryKey: queryKeys.teacherAssessmentAttempt(assessmentId, attemptId),
     queryFn: () => assessmentApi.getTeacherSubmissionAttempt(assessmentId, attemptId),
     enabled: enabled && Number.isFinite(assessmentId) && assessmentId > 0 && Number.isFinite(attemptId) && attemptId > 0,
+  });
+}
+
+export function useTeacherAttemptById(attemptId: number, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.teacherAssessmentAttemptById(attemptId),
+    queryFn: () => assessmentApi.getTeacherAttemptById(attemptId),
+    enabled: enabled && Number.isFinite(attemptId) && attemptId > 0,
   });
 }
 
@@ -208,7 +284,10 @@ export function useReleaseResultsMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (assessmentId: number) => assessmentApi.releaseTeacherResults(assessmentId),
+    mutationFn: (input: number | { assessmentId: number; payload?: BulkPublishResultsPayload }) => {
+      const { assessmentId, payload } = normalizeAssessmentActionInput<BulkPublishResultsPayload>(input);
+      return assessmentApi.releaseTeacherResults(assessmentId, payload);
+    },
     onSuccess: (assessment) => {
       showEmailAwareSuccessToast(assessment, {
         success: "Results released.",
@@ -220,6 +299,59 @@ export function useReleaseResultsMutation() {
     },
     onError: (error) => {
       toast.error(getApiErrorMessage(error, "Unable to release these results."));
+    },
+  });
+}
+
+export function usePublishResultMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      assessmentId,
+      attemptId,
+      payload,
+    }: {
+      assessmentId: number;
+      attemptId: number;
+      payload?: PublishResultPayload;
+    }) => assessmentApi.publishTeacherResult(assessmentId, attemptId, payload),
+    onSuccess: (attempt) => {
+      showEmailAwareSuccessToast(attempt, {
+        success: "Result published.",
+        emailSuccess: "Result published and email notification queued.",
+        emailFailure: "Result published, but email notification could not be queued.",
+      });
+      queryClient.setQueryData(
+        queryKeys.teacherAssessmentAttempt(attempt.assessmentId, attempt.attemptId),
+        attempt,
+      );
+      queryClient.setQueryData(queryKeys.teacherAssessmentAttemptById(attempt.attemptId), attempt);
+      invalidateAllAssessmentQueries(queryClient);
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, "Unable to publish this result."));
+    },
+  });
+}
+
+export function useSendEvaluationReminderMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ assessmentId, payload }: { assessmentId: number; payload?: EmailNotificationRequest }) =>
+      assessmentApi.sendEvaluationReminder(assessmentId, payload),
+    onSuccess: (assessment) => {
+      showEmailAwareSuccessToast(assessment, {
+        success: "Reminder request submitted.",
+        emailSuccess: "Reminder emails have been queued.",
+        emailFailure: "Reminder request was saved, but emails could not be queued.",
+      });
+      queryClient.setQueryData(queryKeys.teacherAssessmentDetail(assessment.id), assessment);
+      invalidateAllAssessmentQueries(queryClient);
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, "Unable to send reminder emails right now."));
     },
   });
 }
@@ -315,6 +447,24 @@ export function useStudentAssessmentResult(assessmentId: number, enabled = true)
   });
 }
 
+export function useStudentAttemptDetails(attemptId: number, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.studentAssessmentAttemptById(attemptId),
+    queryFn: () => assessmentApi.getStudentAttemptDetails(attemptId),
+    enabled: enabled && Number.isFinite(attemptId) && attemptId > 0,
+    retry: false,
+  });
+}
+
+export function useStudentResultByAttempt(attemptId: number, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.studentAssessmentResultByAttempt(attemptId),
+    queryFn: () => assessmentApi.getStudentResultByAttempt(attemptId),
+    enabled: enabled && Number.isFinite(attemptId) && attemptId > 0,
+    retry: false,
+  });
+}
+
 export function useInstituteAssessments(filters: InstituteAssessmentFilters = {}) {
   return useQuery({
     queryKey: queryKeys.adminAssessmentList(filters),
@@ -338,3 +488,15 @@ export function useInstituteAssessmentAnalytics(filters: InstituteAssessmentFilt
     enabled,
   });
 }
+
+// Contract-friendly aliases requested for assessment module integration
+export const useAssessmentDetails = useTeacherAssessment;
+export const useCreateAssessment = useCreateAssessmentMutation;
+export const useUpdateAssessment = useUpdateAssessmentMutation;
+export const usePublishAssessment = usePublishAssessmentMutation;
+export const useStartAttempt = useStartAssessmentAttemptMutation;
+export const useSaveAnswer = useSaveStudentAnswerMutation;
+export const useSubmitAttempt = useSubmitAssessmentAttemptMutation;
+export const useEvaluateAttempt = useSaveEvaluationMutation;
+export const usePublishResult = usePublishResultMutation;
+export const useAssessmentAnalytics = useTeacherAssessmentAnalytics;

@@ -40,7 +40,11 @@ export function StudentAssessmentResultPage({ assessmentId }: { assessmentId: nu
       {result ? (
         <>
           <ResultSummaryCard result={result} />
-          {result.questionResults.length ? (
+          {!result.canViewAnswerKey ? (
+            <Card>
+              <InlineError message="Your institute has hidden question-level answer review for this result." />
+            </Card>
+          ) : result.questionResults.length ? (
             <Card className="space-y-4">
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ocean-600">Question-wise review</p>
               <div className="space-y-4">
@@ -69,7 +73,7 @@ export function StudentAssessmentResultPage({ assessmentId }: { assessmentId: nu
             message={
               assessmentQuery.data?.resultAvailable
                 ? "The result exists but could not be loaded."
-                : "Your result is not available yet. Evaluation may still be pending or the release policy has not been completed."
+                : "Your result is not published yet."
             }
           />
         </Card>

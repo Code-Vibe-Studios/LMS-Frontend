@@ -1,0 +1,11 @@
+export { TeacherAssessmentsPage } from "@/features/assessments/teacher-assessments-page";
+export { TeacherAssessmentCreatePage } from "@/features/assessments/teacher-assessment-create-page";
+export { TeacherAssessmentEditPage } from "@/features/assessments/teacher-assessment-edit-page";
+export { TeacherAssessmentDetailPage } from "@/features/assessments/teacher-assessment-detail-page";
+export { TeacherAssessmentSubmissionsPage } from "@/features/assessments/teacher-assessment-submissions-page";
+export { TeacherAssessmentReviewPage } from "@/features/assessments/teacher-assessment-review-page";
+export { TeacherAssessmentAnalyticsPage } from "@/features/assessments/teacher-assessment-analytics-page";
+export { StudentAssessmentsPage } from "@/features/assessments/student-assessments-page";
+export { StudentAssessmentAttemptPage } from "@/features/assessments/student-assessment-attempt-page";
+export { StudentAssessmentResultPage } from "@/features/assessments/student-assessment-result-page";
+export { StudentResultByAttemptPage } from "@/features/assessments/student-result-by-attempt-page";

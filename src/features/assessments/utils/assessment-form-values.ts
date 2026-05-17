@@ -19,7 +19,10 @@ export function createDefaultAssessmentFormValues(): AssessmentFormValues {
     maxAttempts: 1,
     allowLateSubmission: false,
     shuffleQuestions: false,
+    shuffleOptions: false,
     resultPublishMode: "AFTER_EVALUATION",
+    notifyStudentsByEmail: true,
+    emailCustomMessage: "",
     questions: [],
   };
 }
@@ -40,8 +43,14 @@ export function mapAssessmentToFormValues(assessment: AssessmentDetail): Assessm
     maxAttempts: assessment.maxAttempts,
     allowLateSubmission: assessment.allowLateSubmission,
     shuffleQuestions: assessment.shuffleQuestions,
+    shuffleOptions: false,
     resultPublishMode: assessment.resultPublishMode,
-    questions: assessment.questions,
+    notifyStudentsByEmail: true,
+    emailCustomMessage: "",
+    questions: assessment.questions.map((question) => ({
+      ...question,
+      negativeMarks: question.negativeMarks ?? 0,
+    })),
   };
 }
 
@@ -61,12 +70,16 @@ export function mapFormValuesToAssessmentPayload(values: AssessmentFormValues): 
     maxAttempts: values.maxAttempts,
     allowLateSubmission: values.allowLateSubmission,
     shuffleQuestions: values.shuffleQuestions,
+    shuffleOptions: values.shuffleOptions,
     resultPublishMode: values.resultPublishMode,
+    notifyStudents: values.notifyStudentsByEmail,
+    customMessage: values.emailCustomMessage.trim() || null,
     questions: values.questions.map((question, index) => ({
       id: question.id?.startsWith("question_") ? null : question.id ?? null,
       questionText: question.questionText.trim(),
       type: question.type,
       marks: question.marks,
+      negativeMarks: question.negativeMarks,
       required: question.required,
       orderIndex: index,
       options:

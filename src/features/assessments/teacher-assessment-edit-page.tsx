@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { AssessmentForm } from "@/features/assessments/components/assessment-form";
 import {
+  usePublishAssessmentMutation,
   useTeacherAssessment,
   useUpdateAssessmentMutation,
 } from "@/features/assessments/hooks/use-assessments";
@@ -20,6 +21,7 @@ export function TeacherAssessmentEditPage({ assessmentId }: { assessmentId: numb
   const assessmentQuery = useTeacherAssessment(assessmentId);
   const assignmentsQuery = useTeacherAssignmentsQuery();
   const updateMutation = useUpdateAssessmentMutation();
+  const publishMutation = usePublishAssessmentMutation();
 
   const assessment = assessmentQuery.data;
   const courseOptions = (assignmentsQuery.data?.courses ?? []).map((course) => ({
@@ -64,16 +66,27 @@ export function TeacherAssessmentEditPage({ assessmentId }: { assessmentId: numb
       <AssessmentForm
         batchOptions={batchOptions}
         courseOptions={courseOptions}
+        allowPublishNow={Boolean(assessment.canPublish)}
         immutableSectionsLocked={Boolean(assessment.immutableAfterPublish || assessment.status !== "DRAFT")}
         initialValues={mapAssessmentToFormValues(assessment)}
-        isSubmitting={updateMutation.isPending}
+        isSubmitting={updateMutation.isPending || publishMutation.isPending}
         lifecycleMessage={assessment.lifecycleMessage}
         submitLabel="Save changes"
-        onSubmit={async (values) => {
+        onSubmit={async (values, intent) => {
           const nextAssessment = await updateMutation.mutateAsync({
             assessmentId: assessment.id,
             payload: mapFormValuesToAssessmentPayload(values),
           });
+
+          if (intent === "publish" && nextAssessment.canPublish) {
+            await publishMutation.mutateAsync({
+              assessmentId: nextAssessment.id,
+              payload: {
+                notifyStudents: values.notifyStudentsByEmail,
+                customMessage: values.emailCustomMessage.trim() || null,
+              },
+            });
+          }
 
           startTransition(() => {
             router.push(APP_ROUTES.teacherAssessmentDetail(nextAssessment.id));

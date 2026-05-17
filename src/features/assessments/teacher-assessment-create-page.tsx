@@ -4,7 +4,10 @@ import { startTransition } from "react";
 import { useRouter } from "next/navigation";
 
 import { AssessmentForm } from "@/features/assessments/components/assessment-form";
-import { useCreateAssessmentMutation } from "@/features/assessments/hooks/use-assessments";
+import {
+  useCreateAssessmentMutation,
+  usePublishAssessmentMutation,
+} from "@/features/assessments/hooks/use-assessments";
 import { mapFormValuesToAssessmentPayload } from "@/features/assessments/utils/assessment-form-values";
 import { useTeacherAssignmentsQuery } from "@/features/content/hooks/use-content-selectors";
 import { Card } from "@/components/ui/card";
@@ -17,6 +20,7 @@ export function TeacherAssessmentCreatePage() {
   const router = useRouter();
   const assignmentsQuery = useTeacherAssignmentsQuery();
   const createMutation = useCreateAssessmentMutation();
+  const publishMutation = usePublishAssessmentMutation();
 
   const courseOptions = (assignmentsQuery.data?.courses ?? []).map((course) => ({
     value: String(course.id),
@@ -51,10 +55,20 @@ export function TeacherAssessmentCreatePage() {
         <AssessmentForm
           batchOptions={batchOptions}
           courseOptions={courseOptions}
-          isSubmitting={createMutation.isPending}
+          isSubmitting={createMutation.isPending || publishMutation.isPending}
           submitLabel="Create assessment"
-          onSubmit={async (values) => {
+          onSubmit={async (values, intent) => {
             const assessment = await createMutation.mutateAsync(mapFormValuesToAssessmentPayload(values));
+
+            if (intent === "publish") {
+              await publishMutation.mutateAsync({
+                assessmentId: assessment.id,
+                payload: {
+                  notifyStudents: values.notifyStudentsByEmail,
+                  customMessage: values.emailCustomMessage.trim() || null,
+                },
+              });
+            }
 
             startTransition(() => {
               router.push(APP_ROUTES.teacherAssessmentDetail(assessment.id));

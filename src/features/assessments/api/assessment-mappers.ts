@@ -2,6 +2,7 @@
 
 import { normalizeEntity } from "@/lib/api/helpers";
 import type {
+  AssessmentAnalytics,
   AssessmentAnalyticsSummary,
   AssessmentAttempt,
   AssessmentCourseSummary,
@@ -123,6 +124,7 @@ function parseAssessmentStatus(value: string): AssessmentStatus {
   switch (normalized) {
     case "PUBLISHED":
     case "CLOSED":
+    case "ARCHIVED":
       return normalized;
     default:
       return "DRAFT";
@@ -176,9 +178,12 @@ function parseSubmissionStatus(value: string): SubmissionStatus {
   switch (normalized) {
     case "IN_PROGRESS":
     case "SUBMITTED":
+    case "AUTO_EVALUATED":
     case "PENDING_EVALUATION":
+    case "MANUAL_EVALUATION_PENDING":
     case "EVALUATED":
     case "RESULT_RELEASED":
+    case "RESULT_PUBLISHED":
     case "EXPIRED":
       return normalized;
     default:
@@ -239,6 +244,7 @@ export function mapQuestion(payload: unknown, index = 0): AssessmentQuestion {
     questionText: readString(value, ["questionText", "text", "prompt"], "Untitled question"),
     type: parseQuestionType(readString(value, ["type", "questionType"], "SHORT_ANSWER")),
     marks: readNumber(value, ["marks", "score"], 1),
+    negativeMarks: readNumber(value, ["negativeMarks"], 0),
     required: readBoolean(value, ["required"], true),
     orderIndex: readNumber(value, ["orderIndex", "displayOrder"], index),
     options,
@@ -299,6 +305,10 @@ export function mapAssessmentSummary(payload: unknown): AssessmentSummary {
     canEdit: readBoolean(value, ["canEdit"], parseAssessmentStatus(readString(value, ["status"], "DRAFT")) === "DRAFT"),
     canPublish: readBoolean(value, ["canPublish"], true),
     canClose: readBoolean(value, ["canClose"], parseAssessmentStatus(readString(value, ["status"], "DRAFT")) === "PUBLISHED"),
+    canArchive: readBoolean(value, ["canArchive"], false),
+    canDuplicate: readBoolean(value, ["canDuplicate"], true),
+    canViewAnalytics: readBoolean(value, ["canViewAnalytics"], true),
+    canEvaluate: readBoolean(value, ["canEvaluate"], true),
     canViewSubmissions: readBoolean(value, ["canViewSubmissions"], true),
     canStartAttempt: readBoolean(value, ["canStartAttempt"], true),
     canContinueAttempt: readBoolean(value, ["canContinueAttempt"], false),
@@ -354,6 +364,10 @@ export function mapAttempt(payload: unknown): AssessmentAttempt {
                 : "trueFalseAnswer" in responsePayload
                   ? readBoolean(responsePayload, ["trueFalseAnswer"], false)
                   : null,
+            markedForReview:
+              "markedForReview" in responsePayload
+                ? readBoolean(responsePayload, ["markedForReview"], false)
+                : false,
             savedAt: readNullableString(responsePayload, ["savedAt", "updatedAt"]) ?? null,
           }
         : null,
@@ -390,6 +404,7 @@ export function mapAttempt(payload: unknown): AssessmentAttempt {
     resultReleased: readBoolean(value, ["resultReleased"], false),
     autosaveSupported: readBoolean(value, ["autosaveSupported"], true),
     evaluationFinalized: readBoolean(value, ["evaluationFinalized"], false),
+    connected: readBoolean(value, ["connected", "isConnected", "online"], true),
     questions,
   };
 }
@@ -440,6 +455,10 @@ export function mapResult(payload: unknown): AssessmentResult {
     feedback: readNullableString(value, ["feedback", "teacherFeedback"]) ?? null,
     resultReleasedAt: readNullableString(value, ["resultReleasedAt", "releasedAt"]) ?? null,
     evaluationPending: readBoolean(value, ["evaluationPending"], false),
+    grade: readNullableString(value, ["grade"]) ?? null,
+    submittedAt: readNullableString(value, ["submittedAt"]) ?? null,
+    timeTakenSeconds: readNumber(value, ["timeTakenSeconds", "durationTakenSeconds"], 0) || null,
+    canViewAnswerKey: readBoolean(value, ["canViewAnswerKey", "showCorrectAnswers"], true),
     questionResults,
   };
 }
@@ -460,10 +479,62 @@ export function mapAnalyticsSummary(payload: unknown): AssessmentAnalyticsSummar
   };
 }
 
+export function mapTeacherAnalytics(payload: unknown): AssessmentAnalytics {
+  const value = asRecord(normalizeEntity(payload));
+  const summary = mapAnalyticsSummary(value);
+  const questionWiseDifficulty = readArray(value, ["questionWiseDifficulty", "questionAnalytics"]).map((item) => {
+    const record = asRecord(item);
+
+    return {
+      questionId: readString(record, ["questionId", "id"]),
+      questionText: readString(record, ["questionText", "text"], "Question"),
+      type: parseQuestionType(readString(record, ["type", "questionType"], "SHORT_ANSWER")),
+      totalAttempts: readNumber(record, ["totalAttempts", "attemptCount"], 0),
+      correctCount: readNumber(record, ["correctCount"], 0),
+      incorrectCount: readNumber(record, ["incorrectCount"], 0),
+      skippedCount: readNumber(record, ["skippedCount"], 0),
+      averageScore: readNumber(record, ["averageScore"], 0),
+      difficultyScore: readNumber(record, ["difficultyScore"], 0),
+    };
+  });
+  const studentPerformance = readArray(value, ["studentPerformance", "studentTable", "students"]).map((item) => {
+    const record = asRecord(item);
+
+    return {
+      attemptId: readNumber(record, ["attemptId", "id"]),
+      studentId: readNumber(record, ["studentId"], 0) || null,
+      studentName: readString(record, ["studentName", "fullName"], "Student"),
+      studentEmail: readNullableString(record, ["studentEmail", "email"]) ?? null,
+      status: parseSubmissionStatus(readString(record, ["status"], "SUBMITTED")),
+      submittedAt: readNullableString(record, ["submittedAt"]) ?? null,
+      score: readNumber(record, ["score", "awardedMarks"], 0) || null,
+      totalMarks: readNumber(record, ["totalMarks", "maxMarks"], 0),
+      percentage: readNumber(record, ["percentage"], 0) || null,
+      passed: "passed" in record ? readBoolean(record, ["passed"], false) : null,
+    };
+  });
+
+  return {
+    ...summary,
+    assessmentId: readNumber(value, ["assessmentId", "id"], 0),
+    totalAssignedStudents: readNumber(value, ["totalAssignedStudents"], 0),
+    totalAttempted: readNumber(value, ["totalAttempted"], 0),
+    totalSubmitted: readNumber(value, ["totalSubmitted"], summary.totalSubmissions),
+    pendingEvaluations: readNumber(value, ["pendingEvaluations"], summary.pendingEvaluationCount),
+    averageScore: readNumber(value, ["averageScore"], 0),
+    passPercentage: readNumber(value, ["passPercentage"], 0),
+    highestScore: readNumber(value, ["highestScore"], 0),
+    lowestScore: readNumber(value, ["lowestScore"], 0),
+    questionWiseDifficulty,
+    studentPerformance,
+  };
+}
+
 export const assessmentMappers = {
   mapAnalyticsSummary,
   mapAssessmentDetail,
   mapAssessmentSummary,
+  mapTeacherAnalytics,
   mapAttempt,
   mapQuestion,
   mapQuestionOption,

@@ -16,6 +16,11 @@ import {
   useStudentCurrentAttempt,
   useSubmitAssessmentAttemptMutation,
 } from "@/features/assessments/hooks/use-assessments";
+import {
+  useAttemptSessionStore,
+} from "@/features/assessments/stores/attempt-session-store";
+import { useAutosaveQueueStore } from "@/features/assessments/stores/autosave-queue-store";
+import { useAttemptTimerStore } from "@/features/assessments/stores/timer-store";
 import { countUnansweredRequiredQuestions } from "@/features/assessments/utils/assessment-attempts";
 import type { AssessmentAttempt, AssessmentAttemptQuestion } from "@/features/assessments/types/assessment";
 import { formatQuestionType } from "@/features/assessments/utils/assessment-format";
@@ -41,8 +46,20 @@ export function StudentAssessmentAttemptPage({ assessmentId }: { assessmentId: n
   const [showSubmitDialog, setShowSubmitDialog] = useState(false);
   const [autosaveState, setAutosaveState] = useState<AutosaveState>("idle");
   const [localAttempt, setLocalAttempt] = useState<AssessmentAttempt | null>(null);
+  const [isOnline, setIsOnline] = useState(true);
+  const setAttemptSession = useAttemptSessionStore((state) => state.setSession);
+  const setAttemptOffline = useAttemptSessionStore((state) => state.setOffline);
+  const setCurrentQuestionIndex = useAttemptSessionStore((state) => state.setCurrentQuestionIndex);
+  const clearAttemptSession = useAttemptSessionStore((state) => state.clearSession);
+  const enqueueAutosave = useAutosaveQueueStore((state) => state.enqueue);
+  const dequeueAutosave = useAutosaveQueueStore((state) => state.dequeue);
+  const clearAutosaveQueue = useAutosaveQueueStore((state) => state.clear);
+  const setTimer = useAttemptTimerStore((state) => state.setTimer);
+  const clearTimer = useAttemptTimerStore((state) => state.clearTimer);
   const attemptRef = useRef<AssessmentAttempt | null>(null);
   const saveTimeoutRef = useRef<number | null>(null);
+  const autosaveIntervalRef = useRef<number | null>(null);
+  const dirtyQuestionIdsRef = useRef<Set<string>>(new Set());
   const submitGuardRef = useRef(false);
 
   const assessmentQuery = useStudentAssessment(assessmentId);
@@ -62,15 +79,65 @@ export function StudentAssessmentAttemptPage({ assessmentId }: { assessmentId: n
 
     attemptRef.current = attemptSource;
     setLocalAttempt(attemptSource);
-  }, [attemptSource]);
+    setAttemptSession({ assessmentId: attemptSource.assessmentId, attemptId: attemptSource.attemptId });
+    setTimer({ expiresAt: attemptSource.expiresAt, remainingSeconds: attemptSource.remainingSeconds });
+  }, [attemptSource, setAttemptSession, setTimer]);
 
   useEffect(() => {
     return () => {
       if (saveTimeoutRef.current) {
         window.clearTimeout(saveTimeoutRef.current);
       }
+      if (autosaveIntervalRef.current) {
+        window.clearInterval(autosaveIntervalRef.current);
+      }
+      clearAttemptSession();
+      clearTimer();
+      clearAutosaveQueue();
+    };
+  }, [clearAttemptSession, clearAutosaveQueue, clearTimer]);
+
+  useEffect(() => {
+    setIsOnline(typeof navigator !== "undefined" ? navigator.onLine : true);
+
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
     };
   }, []);
+
+  useEffect(() => {
+    setAttemptOffline(!isOnline || localAttempt?.connected === false);
+  }, [isOnline, localAttempt?.connected, setAttemptOffline]);
+
+  useEffect(() => {
+    setCurrentQuestionIndex(currentIndex);
+  }, [currentIndex, setCurrentQuestionIndex]);
+
+  useEffect(() => {
+    const attempt = localAttempt;
+
+    if (!attempt || attempt.status !== "IN_PROGRESS") {
+      return;
+    }
+
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
+  }, [localAttempt]);
 
   const unansweredRequired = useMemo(
     () => (localAttempt ? countUnansweredRequiredQuestions(localAttempt.questions) : 0),
@@ -78,46 +145,83 @@ export function StudentAssessmentAttemptPage({ assessmentId }: { assessmentId: n
   );
   const currentQuestion = localAttempt?.questions[currentIndex] ?? null;
 
+  const persistQuestionResponse = async (questionId: string) => {
+    const draftAttempt = attemptRef.current;
+
+    if (!draftAttempt || draftAttempt.autosaveSupported === false || draftAttempt.status !== "IN_PROGRESS") {
+      dirtyQuestionIdsRef.current.delete(questionId);
+      return;
+    }
+
+    const liveQuestion = draftAttempt.questions.find((question) => question.id === questionId);
+
+    if (!liveQuestion) {
+      return;
+    }
+
+    try {
+      const savedAttempt = await saveAnswerMutation.mutateAsync({
+        assessmentId: draftAttempt.assessmentId,
+        attemptId: draftAttempt.attemptId,
+        payload: {
+          questionId,
+          selectedOptionIds: liveQuestion.response?.selectedOptionIds,
+          textAnswer: liveQuestion.response?.textAnswer ?? null,
+          booleanAnswer: liveQuestion.response?.booleanAnswer,
+          markedForReview: liveQuestion.response?.markedForReview ?? false,
+        },
+      });
+
+      attemptRef.current = savedAttempt;
+      setLocalAttempt(savedAttempt);
+      dirtyQuestionIdsRef.current.delete(questionId);
+      dequeueAutosave(questionId);
+      setAutosaveState("saved");
+    } catch {
+      setAutosaveState("error");
+    }
+  };
+
   const queueAutosave = (questionId: string) => {
     if (saveTimeoutRef.current) {
       window.clearTimeout(saveTimeoutRef.current);
     }
 
-    const draftAttempt = attemptRef.current;
+    dirtyQuestionIdsRef.current.add(questionId);
+    enqueueAutosave(questionId);
+    setAutosaveState("saving");
+    saveTimeoutRef.current = window.setTimeout(() => {
+      void persistQuestionResponse(questionId);
+    }, 700);
+  };
 
-    if (!draftAttempt || draftAttempt.autosaveSupported === false || draftAttempt.status !== "IN_PROGRESS") {
+  useEffect(() => {
+    if (!localAttempt || localAttempt.status !== "IN_PROGRESS") {
+      if (autosaveIntervalRef.current) {
+        window.clearInterval(autosaveIntervalRef.current);
+      }
       return;
     }
 
-    setAutosaveState("saving");
-    saveTimeoutRef.current = window.setTimeout(async () => {
-      const liveAttempt = attemptRef.current;
-      const liveQuestion = liveAttempt?.questions.find((question) => question.id === questionId);
+    autosaveIntervalRef.current = window.setInterval(() => {
+      const dirtyIds = Array.from(dirtyQuestionIdsRef.current);
 
-      if (!liveAttempt || !liveQuestion) {
+      if (!dirtyIds.length) {
         return;
       }
 
-      try {
-        const savedAttempt = await saveAnswerMutation.mutateAsync({
-          assessmentId: liveAttempt.assessmentId,
-          attemptId: liveAttempt.attemptId,
-          payload: {
-            questionId,
-            selectedOptionIds: liveQuestion.response?.selectedOptionIds,
-            textAnswer: liveQuestion.response?.textAnswer ?? null,
-            booleanAnswer: liveQuestion.response?.booleanAnswer,
-          },
-        });
-
-        attemptRef.current = savedAttempt;
-        setLocalAttempt(savedAttempt);
-        setAutosaveState("saved");
-      } catch {
+      setAutosaveState("saving");
+      void Promise.all(dirtyIds.map((questionId) => persistQuestionResponse(questionId))).catch(() => {
         setAutosaveState("error");
+      });
+    }, 15000);
+
+    return () => {
+      if (autosaveIntervalRef.current) {
+        window.clearInterval(autosaveIntervalRef.current);
       }
-    }, 700);
-  };
+    };
+  }, [localAttempt]);
 
   const updateQuestion = (questionId: string, updater: (question: AssessmentAttemptQuestion) => AssessmentAttemptQuestion) => {
     const currentAttempt = attemptRef.current;
@@ -146,10 +250,18 @@ export function StudentAssessmentAttemptPage({ assessmentId }: { assessmentId: n
     submitGuardRef.current = true;
 
     try {
+      const dirtyIds = Array.from(dirtyQuestionIdsRef.current);
+
+      if (dirtyIds.length) {
+        setAutosaveState("saving");
+        await Promise.all(dirtyIds.map((questionId) => persistQuestionResponse(questionId)));
+      }
+
       await submitAttemptMutation.mutateAsync({
         assessmentId: localAttempt.assessmentId,
         attemptId: localAttempt.attemptId,
       });
+      clearAutosaveQueue();
 
       startTransition(() => {
         router.push(APP_ROUTES.studentAssessmentSubmitted(assessmentId));
@@ -254,6 +366,13 @@ export function StudentAssessmentAttemptPage({ assessmentId }: { assessmentId: n
             <AttemptTimer expiresAt={localAttempt.expiresAt} remainingSeconds={localAttempt.remainingSeconds} onExpire={() => void handleSubmitAttempt()} />
             <div
               className={`rounded-full px-4 py-2 text-sm font-semibold ${
+                isOnline && localAttempt.connected !== false ? "bg-success-50 text-success-500" : "bg-danger-50 text-danger-500"
+              }`}
+            >
+              {isOnline && localAttempt.connected !== false ? "Connected" : "Offline mode"}
+            </div>
+            <div
+              className={`rounded-full px-4 py-2 text-sm font-semibold ${
                 autosaveState === "error"
                   ? "bg-danger-50 text-danger-500"
                   : autosaveState === "saved"
@@ -265,7 +384,7 @@ export function StudentAssessmentAttemptPage({ assessmentId }: { assessmentId: n
                 ? "Saving..."
                 : autosaveState === "saved"
                   ? "All changes saved"
-                  : autosaveState === "error"
+                : autosaveState === "error"
                     ? "Autosave failed"
                     : "Autosave ready"}
             </div>
@@ -297,6 +416,28 @@ export function StudentAssessmentAttemptPage({ assessmentId }: { assessmentId: n
                 ) : null}
               </div>
 
+              <div className="flex justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() =>
+                    updateQuestion(currentQuestion.id, (question) => ({
+                      ...question,
+                      response: {
+                        questionId: question.id,
+                        selectedOptionIds: question.response?.selectedOptionIds ?? [],
+                        textAnswer: question.response?.textAnswer ?? null,
+                        booleanAnswer: question.response?.booleanAnswer ?? null,
+                        markedForReview: !(question.response?.markedForReview ?? false),
+                        savedAt: question.response?.savedAt ?? null,
+                      },
+                    }))
+                  }
+                >
+                  {currentQuestion.response?.markedForReview ? "Unmark review" : "Mark for review"}
+                </Button>
+              </div>
+
               {currentQuestion.type === "SINGLE_CHOICE" || currentQuestion.type === "TRUE_FALSE" ? (
                 <div className="space-y-3">
                   {currentQuestion.options.map((option) => {
@@ -322,6 +463,7 @@ export function StudentAssessmentAttemptPage({ assessmentId }: { assessmentId: n
                                 textAnswer: null,
                                 booleanAnswer:
                                   question.type === "TRUE_FALSE" ? mapTrueFalseSelection(question, optionId) ?? null : null,
+                                markedForReview: question.response?.markedForReview ?? false,
                                 savedAt: question.response?.savedAt ?? null,
                               },
                             }))
@@ -366,6 +508,7 @@ export function StudentAssessmentAttemptPage({ assessmentId }: { assessmentId: n
                                   selectedOptionIds: Array.from(selectedOptionIds),
                                   textAnswer: null,
                                   booleanAnswer: null,
+                                  markedForReview: question.response?.markedForReview ?? false,
                                   savedAt: question.response?.savedAt ?? null,
                                 },
                               };
@@ -392,6 +535,7 @@ export function StudentAssessmentAttemptPage({ assessmentId }: { assessmentId: n
                         selectedOptionIds: [],
                         textAnswer: event.target.value,
                         booleanAnswer: null,
+                        markedForReview: question.response?.markedForReview ?? false,
                         savedAt: question.response?.savedAt ?? null,
                       },
                     }))

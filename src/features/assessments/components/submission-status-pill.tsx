@@ -6,11 +6,11 @@ import { formatSubmissionStatus } from "@/features/assessments/utils/assessment-
 
 export function SubmissionStatusPill({ status }: { status: SubmissionStatus }) {
   const tone =
-    status === "RESULT_RELEASED"
+    status === "RESULT_RELEASED" || status === "RESULT_PUBLISHED"
       ? "success"
-      : status === "EVALUATED"
+      : status === "EVALUATED" || status === "AUTO_EVALUATED"
         ? "info"
-        : status === "PENDING_EVALUATION" || status === "SUBMITTED"
+        : status === "PENDING_EVALUATION" || status === "MANUAL_EVALUATION_PENDING" || status === "SUBMITTED"
           ? "warning"
           : status === "EXPIRED"
             ? "danger"

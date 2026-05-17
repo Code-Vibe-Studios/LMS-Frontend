@@ -39,6 +39,8 @@ export function formatAssessmentStatus(status: AssessmentStatus) {
       return "Published";
     case "CLOSED":
       return "Closed";
+    case "ARCHIVED":
+      return "Archived";
     default:
       return "Draft";
   }
@@ -50,12 +52,18 @@ export function formatSubmissionStatus(status: SubmissionStatus) {
       return "In progress";
     case "SUBMITTED":
       return "Submitted";
+    case "AUTO_EVALUATED":
+      return "Auto evaluated";
     case "PENDING_EVALUATION":
       return "Pending evaluation";
+    case "MANUAL_EVALUATION_PENDING":
+      return "Manual evaluation pending";
     case "EVALUATED":
       return "Evaluated";
     case "RESULT_RELEASED":
       return "Result released";
+    case "RESULT_PUBLISHED":
+      return "Result published";
     case "EXPIRED":
       return "Expired";
     default:

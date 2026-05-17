@@ -17,6 +17,14 @@ function hasSavedResponse(question: NavigatorQuestion) {
   return false;
 }
 
+function isMarkedForReview(question: NavigatorQuestion) {
+  if ("response" in question && question.response) {
+    return Boolean(question.response.markedForReview);
+  }
+
+  return false;
+}
+
 export function QuestionNavigator({
   questions,
   currentIndex,
@@ -35,6 +43,8 @@ export function QuestionNavigator({
             className={`rounded-2xl border px-3 py-3 text-sm font-semibold transition ${
               index === currentIndex
                 ? "border-ocean-500 bg-ocean-100 text-ocean-600"
+                : isMarkedForReview(question)
+                  ? "border-sand-200 bg-sand-50 text-ocean-600"
                 : hasSavedResponse(question)
                   ? "border-success-200 bg-success-50 text-success-500"
                   : "border-ink-200 bg-white text-ink-600 hover:border-ocean-200 hover:text-ocean-600"
