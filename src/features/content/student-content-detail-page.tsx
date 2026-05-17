@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
+import { toast } from "sonner";
 
 import { ContentStatusBadge } from "@/features/content/components/content-status-badge";
 import { ContentTypeIcon } from "@/features/content/components/content-type-icon";
@@ -19,6 +20,7 @@ import { InlineError } from "@/components/ui/inline-error";
 import { PageHeader } from "@/components/ui/page-header";
 import { APP_ROUTES } from "@/lib/constants/routes";
 import { formatDuration, formatFileSize } from "@/features/content/utils/content-format";
+import { downloadFile, openFileInNewTab, R2DownloadError } from "@/lib/r2-download";
 
 export function StudentContentDetailPage({ contentId }: { contentId: number }) {
   const contentQuery = useStudentContentDetailQuery(contentId);
@@ -26,6 +28,8 @@ export function StudentContentDetailPage({ contentId }: { contentId: number }) {
   const accessUrlQuery = useStudentContentAccessUrlQuery(contentId, Boolean(content));
   const progressMutation = useUpdateStudentProgressMutation(contentId);
   const lastReportedProgressRef = useRef(0);
+  const [isOpeningAsset, setIsOpeningAsset] = useState(false);
+  const [isDownloadingAsset, setIsDownloadingAsset] = useState(false);
 
   useEffect(() => {
     lastReportedProgressRef.current = content?.progressPercent ?? 0;
@@ -69,27 +73,95 @@ export function StudentContentDetailPage({ contentId }: { contentId: number }) {
     });
   };
 
-  const handleOpenAsset = () => {
-    if (!accessUrlQuery.data?.url || !content) {
-      return;
+  const refreshSignedAccessUrl = async () => {
+    const refreshed = await accessUrlQuery.refetch();
+    const refreshedUrl = refreshed.data?.url;
+
+    if (!refreshedUrl) {
+      throw new Error("Unable to refresh secure access URL.");
     }
 
-    window.open(accessUrlQuery.data.url, "_blank", "noopener,noreferrer");
-    reportProgress({ progressPercent: 100, positionSeconds: 0, completed: true });
+    return {
+      url: refreshedUrl,
+      expiresAt: refreshed.data?.expiresAt ?? null,
+    };
   };
 
-  const handleDownloadAsset = () => {
-    if (!accessUrlQuery.data?.url || !content) {
+  const handleOpenAsset = async () => {
+    if (!content) {
       return;
     }
 
-    const anchor = document.createElement("a");
-    anchor.href = accessUrlQuery.data.url;
-    anchor.target = "_blank";
-    anchor.rel = "noreferrer";
-    anchor.download = content.fileName;
-    anchor.click();
-    reportProgress({ progressPercent: 100, positionSeconds: 0, completed: true });
+    const accessUrl = accessUrlQuery.data?.url;
+
+    if (!accessUrl || isOpeningAsset) {
+      return;
+    }
+
+    setIsOpeningAsset(true);
+
+    try {
+      await openFileInNewTab({ signedUrl: accessUrl });
+      reportProgress({ progressPercent: 100, positionSeconds: 0, completed: true });
+    } catch (error) {
+      if (error instanceof R2DownloadError && (error.code === "HTTP" || error.code === "CORS" || error.code === "NETWORK")) {
+        try {
+          const refreshed = await refreshSignedAccessUrl();
+          await openFileInNewTab({ signedUrl: refreshed.url });
+          reportProgress({ progressPercent: 100, positionSeconds: 0, completed: true });
+          toast.success("Secure file access refreshed.");
+        } catch (retryError) {
+          toast.error(retryError instanceof Error ? retryError.message : "Unable to open file.");
+        }
+      } else {
+        toast.error(error instanceof Error ? error.message : "Unable to open file.");
+      }
+    } finally {
+      setIsOpeningAsset(false);
+    }
+  };
+
+  const handleDownloadAsset = async () => {
+    if (!content) {
+      return;
+    }
+
+    const accessUrl = accessUrlQuery.data?.url;
+
+    if (!accessUrl || isDownloadingAsset) {
+      return;
+    }
+
+    setIsDownloadingAsset(true);
+
+    try {
+      await downloadFile({
+        signedUrl: accessUrl,
+        fileName: content.fileName,
+        fallbackToDirectUrl: true,
+      });
+      reportProgress({ progressPercent: 100, positionSeconds: 0, completed: true });
+      toast.success("Download started.");
+    } catch (error) {
+      if (error instanceof R2DownloadError && (error.code === "HTTP" || error.code === "CORS" || error.code === "NETWORK")) {
+        try {
+          const refreshed = await refreshSignedAccessUrl();
+          await downloadFile({
+            signedUrl: refreshed.url,
+            fileName: content.fileName,
+            fallbackToDirectUrl: true,
+          });
+          reportProgress({ progressPercent: 100, positionSeconds: 0, completed: true });
+          toast.success("Download started.");
+        } catch (retryError) {
+          toast.error(retryError instanceof Error ? retryError.message : "Unable to download file.");
+        }
+      } else {
+        toast.error(error instanceof Error ? error.message : "Unable to download file.");
+      }
+    } finally {
+      setIsDownloadingAsset(false);
+    }
   };
 
   if (contentQuery.isLoading && !content) {
@@ -141,10 +213,11 @@ export function StudentContentDetailPage({ contentId }: { contentId: number }) {
           {content.type === "VIDEO" && accessUrlQuery.data?.url ? (
             <VideoPlayer
               initialProgress={content.progressPercent}
+              expiresAt={accessUrlQuery.data?.expiresAt}
               src={accessUrlQuery.data.url}
               title={content.title}
               onProgress={reportProgress}
-              onRefreshAccessUrl={() => accessUrlQuery.refetch()}
+              onRefreshAccessUrl={refreshSignedAccessUrl}
             />
           ) : content.type === "IMAGE" || content.type === "DOCUMENT" ? (
             <PdfViewerActionCard
@@ -155,7 +228,16 @@ export function StudentContentDetailPage({ contentId }: { contentId: number }) {
               type={content.type}
               onDownload={handleDownloadAsset}
               onOpen={handleOpenAsset}
-              onRefresh={() => void accessUrlQuery.refetch()}
+              onRefresh={() => {
+                void refreshSignedAccessUrl().then(
+                  () => {
+                    toast.success("Secure access refreshed.");
+                  },
+                  (error: unknown) => {
+                    toast.error(error instanceof Error ? error.message : "Unable to refresh secure access.");
+                  },
+                );
+              }}
             />
           ) : (
             <Card className="space-y-4">

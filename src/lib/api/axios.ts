@@ -1,1 +1,1 @@
-export { apiClient, getApiErrorMessage } from "@/lib/api/client";
+export { apiClient, getApiErrorMessage, storageClient } from "@/lib/api/client";

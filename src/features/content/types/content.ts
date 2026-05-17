@@ -149,6 +149,7 @@ export interface TeacherContentUploadFormValues {
   description: string;
   contentType: ContentType;
   file: File;
+  files?: File[];
   orderIndex: number;
   status: UploadPublishMode;
 }
@@ -160,13 +161,28 @@ export interface TeacherContentEditFormValues {
   status: TeacherContentStatus;
 }
 
+export interface UploadQueueItemState {
+  id: string;
+  fileName: string;
+  fileSizeBytes: number;
+  mimeType: string;
+  status: "queued" | "uploading" | "success" | "error" | "cancelled";
+  progress: number;
+  errorMessage?: string;
+  contentId?: number;
+  uploadId?: string;
+}
+
 export interface UploadProgressState {
-  phase: "idle" | "initiating" | "uploading" | "finalizing" | "success" | "error";
+  phase: "idle" | "initiating" | "uploading" | "finalizing" | "success" | "error" | "cancelled";
   progress: number;
   message: string;
   contentId?: number;
   uploadId?: string;
   errorMessage?: string;
+  totalFiles?: number;
+  completedFiles?: number;
+  failedFiles?: number;
 }
 
 export interface TeacherAssignmentSnapshot {

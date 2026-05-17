@@ -12,10 +12,10 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { ContentTypeIcon } from "@/features/content/components/content-type-icon";
+import { R2UploadQueue } from "@/features/content/components/r2-upload-queue";
 import { uploadContentSchema } from "@/features/content/schemas/content-schemas";
-import type { TeacherAssignmentSnapshot } from "@/features/content/types/content";
+import type { TeacherAssignmentSnapshot, UploadQueueItemState } from "@/features/content/types/content";
 import {
-  CONTENT_UPLOAD_ACCEPT,
   getContentTypeMaxSizeLabel,
   getContentTypeValidationMessage,
   inferContentTypeFromAsset,
@@ -24,6 +24,9 @@ import { formatDuration, formatFileSize } from "@/features/content/utils/content
 
 type UploadContentInput = z.input<typeof uploadContentSchema>;
 type UploadContentOutput = z.output<typeof uploadContentSchema>;
+type UploadContentSubmission = UploadContentOutput & {
+  files?: File[];
+};
 
 const defaultValues: UploadContentInput = {
   courseId: "",
@@ -38,11 +41,21 @@ const defaultValues: UploadContentInput = {
 export function UploadContentForm({
   assignments,
   isSubmitting,
+  uploadQueueItems,
+  isQueueUploading,
+  onCancelQueueUpload,
+  onRetryQueueItem,
+  onRemoveQueueItem,
   onSubmit,
 }: {
   assignments: TeacherAssignmentSnapshot;
   isSubmitting?: boolean;
-  onSubmit: (values: UploadContentOutput) => Promise<void>;
+  uploadQueueItems?: UploadQueueItemState[];
+  isQueueUploading?: boolean;
+  onCancelQueueUpload?: () => void;
+  onRetryQueueItem?: (itemId: string) => void;
+  onRemoveQueueItem?: (itemId: string) => void;
+  onSubmit: (values: UploadContentSubmission) => Promise<void>;
 }) {
   const form = useForm<UploadContentInput, undefined, UploadContentOutput>({
     resolver: zodResolver(uploadContentSchema),
@@ -64,6 +77,19 @@ export function UploadContentForm({
       : null;
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [videoDuration, setVideoDuration] = useState<number | null>(null);
+  const [queuedFiles, setQueuedFiles] = useState<File[]>([]);
+
+  const activeQueueItems =
+    uploadQueueItems && uploadQueueItems.length > 0
+      ? uploadQueueItems
+      : queuedFiles.map((file) => ({
+          id: `${file.name}_${file.size}_${file.lastModified}`,
+          fileName: file.name,
+          fileSizeBytes: file.size,
+          mimeType: file.type,
+          status: "queued" as const,
+          progress: 0,
+        }));
 
   useEffect(() => {
     const selectedBatchId = form.getValues("batchId");
@@ -135,6 +161,7 @@ export function UploadContentForm({
       try {
         await onSubmit({
           ...values,
+          files: queuedFiles,
           status,
         });
       } catch {
@@ -183,23 +210,42 @@ export function UploadContentForm({
         </FormField>
 
         <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_180px]">
-          <FormField
-            label="File"
-            required
-            description="Accepted: all videos, all images, PDF, Word, PowerPoint, Excel, text, and ZIP files."
-            error={form.formState.errors.file?.message}
-          >
-            <Input
-              accept={CONTENT_UPLOAD_ACCEPT}
-              type="file"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                form.setValue("file", file as UploadContentInput["file"], {
+          <FormField label="Files" required error={form.formState.errors.file?.message}>
+            <R2UploadQueue
+              disabled={Boolean(isSubmitting)}
+              isUploading={isQueueUploading}
+              items={activeQueueItems}
+              onAddFiles={(files) => {
+                const existingKeys = new Set(
+                  queuedFiles.map((item) => `${item.name}_${item.size}_${item.lastModified}`),
+                );
+                const nextFiles = [
+                  ...queuedFiles,
+                  ...files.filter((file) => !existingKeys.has(`${file.name}_${file.size}_${file.lastModified}`)),
+                ];
+                setQueuedFiles(nextFiles);
+                form.setValue("file", nextFiles[0] as UploadContentInput["file"], {
                   shouldDirty: true,
                   shouldTouch: true,
                   shouldValidate: true,
                 });
               }}
+              onCancelUpload={onCancelQueueUpload}
+              onRemoveItem={(itemId) => {
+                if (uploadQueueItems && uploadQueueItems.length > 0 && onRemoveQueueItem) {
+                  onRemoveQueueItem(itemId);
+                }
+                const nextFiles = queuedFiles.filter(
+                  (file) => `${file.name}_${file.size}_${file.lastModified}` !== itemId,
+                );
+                setQueuedFiles(nextFiles);
+                form.setValue("file", (nextFiles[0] ?? undefined) as UploadContentInput["file"], {
+                  shouldDirty: true,
+                  shouldTouch: true,
+                  shouldValidate: true,
+                });
+              }}
+              onRetryItem={onRetryQueueItem}
             />
           </FormField>
           <FormField label="Order index" required error={form.formState.errors.orderIndex?.message}>

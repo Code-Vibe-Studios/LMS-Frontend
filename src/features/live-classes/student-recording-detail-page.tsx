@@ -70,12 +70,22 @@ export function StudentRecordingDetailPage({ recordingId }: { recordingId: strin
         <div className="space-y-6">
           {recording.playbackReady && recording.visibleToStudents && playbackUrlQuery.data?.playbackUrl ? (
             <SecureVideoPlayer
+              expiresAt={playbackUrlQuery.data.expiresAt}
               onRefreshAccessUrl={async () => {
                 const result = await playbackUrlQuery.refetch();
 
                 if (result.isError) {
                   throw result.error;
                 }
+
+                if (!result.data?.playbackUrl) {
+                  throw new Error("Unable to refresh secure playback URL.");
+                }
+
+                return {
+                  url: result.data.playbackUrl,
+                  expiresAt: result.data.expiresAt ?? null,
+                };
               }}
               src={playbackUrlQuery.data.playbackUrl}
               title={recording.sessionTitle}

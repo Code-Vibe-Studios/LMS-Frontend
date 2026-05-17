@@ -42,12 +42,22 @@ export function TeacherUploadPage() {
               <UploadContentForm
                 assignments={assignmentsQuery.data}
                 isSubmitting={uploadMutation.isPending}
+                uploadQueueItems={uploadMutation.uploadQueueItems}
+                isQueueUploading={uploadMutation.isQueueUploading}
+                onCancelQueueUpload={uploadMutation.cancelUpload}
+                onRemoveQueueItem={uploadMutation.removeQueueItem}
+                onRetryQueueItem={(itemId) => {
+                  void uploadMutation.retryQueueItem(itemId);
+                }}
                 onSubmit={async (values) => {
                   try {
-                    await uploadMutation.mutateAsync(values);
-                    startTransition(() => {
-                      router.push(APP_ROUTES.teacherContent);
-                    });
+                    const result = await uploadMutation.mutateAsync(values);
+
+                    if (result.failedItemIds.length === 0) {
+                      startTransition(() => {
+                        router.push(APP_ROUTES.teacherContent);
+                      });
+                    }
                   } catch {
                     return;
                   }
@@ -66,8 +76,7 @@ export function TeacherUploadPage() {
                 uploadMutation.resetUploadState();
               }}
               onRetry={() => {
-                uploadMutation.reset();
-                uploadMutation.resetUploadState();
+                void uploadMutation.retryFailedUploads();
               }}
             />
 
