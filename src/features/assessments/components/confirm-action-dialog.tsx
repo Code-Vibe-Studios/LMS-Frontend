@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 
@@ -10,6 +12,7 @@ export function AssessmentConfirmDialog({
   confirmLabel,
   tone = "danger",
   isLoading,
+  children,
   onClose,
   onConfirm,
 }: {
@@ -19,6 +22,7 @@ export function AssessmentConfirmDialog({
   confirmLabel: string;
   tone?: "danger" | "primary";
   isLoading?: boolean;
+  children?: ReactNode;
   onClose: () => void;
   onConfirm: () => void | Promise<void>;
 }) {
@@ -49,6 +53,7 @@ export function AssessmentConfirmDialog({
       >
         The assessment workflow updates after this action. Students and reviewers will see the new state once the change is saved.
       </div>
+      {children}
     </Modal>
   );
 }

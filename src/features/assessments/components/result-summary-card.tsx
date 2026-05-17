@@ -29,6 +29,19 @@ export function ResultSummaryCard({ result }: { result: AssessmentResult }) {
         <Metric label="Score" value={formatMarks(result.obtainedMarks, result.totalMarks)} />
         <Metric label="Percentage" value={formatPercentage(result.percentage)} />
         <Metric label="Attempt" value={`#${result.attemptId}`} />
+        <Metric label="Grade" value={result.grade || "—"} />
+        <Metric
+          label="Submitted At"
+          value={result.submittedAt ? new Date(result.submittedAt).toLocaleString() : "—"}
+        />
+        <Metric
+          label="Time Taken"
+          value={
+            typeof result.timeTakenSeconds === "number"
+              ? `${Math.floor(result.timeTakenSeconds / 60)}m ${result.timeTakenSeconds % 60}s`
+              : "—"
+          }
+        />
       </div>
 
       {result.feedback ? (

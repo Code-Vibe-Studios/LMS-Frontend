@@ -13,12 +13,14 @@ import { QuestionNavigator } from "@/features/assessments/components/question-na
 import { SubmissionStatusPill } from "@/features/assessments/components/submission-status-pill";
 import {
   useFinalizeEvaluationMutation,
+  usePublishResultMutation,
   useReleaseResultsMutation,
   useSaveEvaluationMutation,
   useTeacherAssessment,
   useTeacherSubmissionAttempt,
 } from "@/features/assessments/hooks/use-assessments";
 import { evaluationSchema } from "@/features/assessments/schemas/assessment-schemas";
+import { useEvaluationDraftStore } from "@/features/assessments/stores/evaluation-draft-store";
 import { isObjectiveQuestion, isSubjectiveQuestion } from "@/features/assessments/utils/assessment-attempts";
 import { computeObjectiveCorrectness } from "@/features/assessments/utils/assessment-attempts";
 import { formatQuestionType } from "@/features/assessments/utils/assessment-format";
@@ -42,12 +44,19 @@ export function TeacherAssessmentReviewPage({
   attemptId: number;
 }) {
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [confirmAction, setConfirmAction] = useState<"finalize" | "release" | null>(null);
+  const [confirmAction, setConfirmAction] = useState<"finalize" | "release" | "publish" | null>(null);
+  const [notifyStudent, setNotifyStudent] = useState(true);
+  const [customMessage, setCustomMessage] = useState("");
   const assessmentQuery = useTeacherAssessment(assessmentId);
   const attemptQuery = useTeacherSubmissionAttempt(assessmentId, attemptId);
   const saveEvaluationMutation = useSaveEvaluationMutation();
   const finalizeEvaluationMutation = useFinalizeEvaluationMutation();
   const releaseResultsMutation = useReleaseResultsMutation();
+  const publishResultMutation = usePublishResultMutation();
+  const startDraft = useEvaluationDraftStore((state) => state.startDraft);
+  const setDraftOverallFeedback = useEvaluationDraftStore((state) => state.setOverallFeedback);
+  const upsertQuestionEvaluation = useEvaluationDraftStore((state) => state.upsertQuestionEvaluation);
+  const resetDraft = useEvaluationDraftStore((state) => state.resetDraft);
 
   const form = useForm<EvaluationInput, undefined, EvaluationOutput>({
     resolver: zodResolver(evaluationSchema),
@@ -66,6 +75,8 @@ export function TeacherAssessmentReviewPage({
       return;
     }
 
+    startDraft(attempt.attemptId);
+
     form.reset({
       overallFeedback: attempt.overallFeedback ?? "",
       questionEvaluations: attempt.questions.map((question) => {
@@ -81,13 +92,34 @@ export function TeacherAssessmentReviewPage({
         };
       }),
     });
-  }, [attempt, form]);
+  }, [attempt, form, startDraft]);
+
+  useEffect(() => {
+    return () => {
+      resetDraft();
+    };
+  }, [resetDraft]);
 
   const evaluations = form.watch("questionEvaluations");
+  const overallFeedback = form.watch("overallFeedback");
   const currentQuestion = attempt?.questions[currentIndex];
   const currentEvaluation = currentQuestion
     ? evaluations.find((evaluation) => evaluation.questionId === currentQuestion.id)
     : undefined;
+
+  useEffect(() => {
+    setDraftOverallFeedback(overallFeedback || "");
+  }, [overallFeedback, setDraftOverallFeedback]);
+
+  useEffect(() => {
+    for (const evaluation of evaluations) {
+      upsertQuestionEvaluation({
+        questionId: evaluation.questionId,
+        awardedMarks: evaluation.awardedMarks,
+        feedback: evaluation.feedback,
+      });
+    }
+  }, [evaluations, upsertQuestionEvaluation]);
 
   const saveCurrentEvaluation = form.handleSubmit(async (values) => {
     await saveEvaluationMutation.mutateAsync({
@@ -112,10 +144,27 @@ export function TeacherAssessmentReviewPage({
     if (confirmAction === "finalize") {
       await saveCurrentEvaluation();
       await finalizeEvaluationMutation.mutateAsync({ assessmentId, attemptId });
+    } else if (confirmAction === "publish") {
+      await publishResultMutation.mutateAsync({
+        assessmentId,
+        attemptId,
+        payload: {
+          notifyStudent,
+          customMessage: customMessage.trim() || null,
+        },
+      });
     } else {
-      await releaseResultsMutation.mutateAsync(assessmentId);
+      await releaseResultsMutation.mutateAsync({
+        assessmentId,
+        payload: {
+          notifyStudents: notifyStudent,
+          customMessage: customMessage.trim() || null,
+        },
+      });
     }
 
+    setNotifyStudent(true);
+    setCustomMessage("");
     setConfirmAction(null);
   };
 
@@ -159,6 +208,14 @@ export function TeacherAssessmentReviewPage({
               onClick={() => setConfirmAction("finalize")}
             >
               Finalize evaluation
+            </Button>
+            <Button
+              isLoading={publishResultMutation.isPending}
+              type="button"
+              variant="secondary"
+              onClick={() => setConfirmAction("publish")}
+            >
+              Publish result
             </Button>
             {assessment?.resultPublishMode === "MANUAL_RELEASE" ? (
               <Button
@@ -316,18 +373,58 @@ export function TeacherAssessmentReviewPage({
       </div>
 
       <AssessmentConfirmDialog
-        confirmLabel={confirmAction === "release" ? "Release results" : "Finalize evaluation"}
+        confirmLabel={
+          confirmAction === "release"
+            ? "Release results"
+            : confirmAction === "publish"
+              ? "Publish result"
+              : "Finalize evaluation"
+        }
         description={
           confirmAction === "release"
             ? "Released results become visible to eligible students, and result notifications are emailed."
+            : confirmAction === "publish"
+              ? "This publishes result visibility for this student attempt."
             : "Finalizing locks the evaluation so the attempt is ready for result publication."
         }
-        isLoading={finalizeEvaluationMutation.isPending || releaseResultsMutation.isPending || saveEvaluationMutation.isPending}
+        isLoading={
+          finalizeEvaluationMutation.isPending ||
+          releaseResultsMutation.isPending ||
+          publishResultMutation.isPending ||
+          saveEvaluationMutation.isPending
+        }
         open={Boolean(confirmAction)}
-        title={confirmAction === "release" ? "Release results now?" : "Finalize this evaluation?"}
+        title={
+          confirmAction === "release"
+            ? "Release results now?"
+            : confirmAction === "publish"
+              ? "Publish result for this attempt?"
+              : "Finalize this evaluation?"
+        }
         onClose={() => setConfirmAction(null)}
         onConfirm={handleConfirmAction}
-      />
+      >
+        {confirmAction === "release" || confirmAction === "publish" ? (
+          <div className="space-y-3 rounded-[24px] border border-ink-100 bg-white/70 p-4">
+            <label className="flex items-center gap-3 text-sm font-medium text-ink-700">
+              <input
+                checked={notifyStudent}
+                className="size-4"
+                type="checkbox"
+                onChange={(event) => setNotifyStudent(event.target.checked)}
+              />
+              {confirmAction === "release"
+                ? "Notify all students by email when results are published"
+                : "Notify student by email when result is published"}
+            </label>
+            <Textarea
+              placeholder="Optional custom email message"
+              value={customMessage}
+              onChange={(event) => setCustomMessage(event.target.value)}
+            />
+          </div>
+        ) : null}
+      </AssessmentConfirmDialog>
     </div>
   );
 }

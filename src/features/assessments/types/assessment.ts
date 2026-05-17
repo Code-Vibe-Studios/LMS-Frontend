@@ -1,6 +1,6 @@
-import type { WithEmailNotificationStatus } from "@/lib/api/email-notifications";
+import type { EmailNotificationStatus as BaseEmailNotificationStatus, WithEmailNotificationStatus } from "@/lib/api/email-notifications";
 
-export type AssessmentStatus = "DRAFT" | "PUBLISHED" | "CLOSED";
+export type AssessmentStatus = "DRAFT" | "PUBLISHED" | "CLOSED" | "ARCHIVED";
 export type AssessmentType = "PRACTICE" | "QUIZ" | "EXAM" | "GRADED";
 export type ResultPublishMode = "IMMEDIATE" | "AFTER_EVALUATION" | "MANUAL_RELEASE";
 export type QuestionType = "SINGLE_CHOICE" | "MULTIPLE_CHOICE" | "TRUE_FALSE" | "SHORT_ANSWER" | "LONG_ANSWER";
@@ -8,10 +8,23 @@ export type SubmissionStatus =
   | "NOT_STARTED"
   | "IN_PROGRESS"
   | "SUBMITTED"
+  | "AUTO_EVALUATED"
   | "PENDING_EVALUATION"
+  | "MANUAL_EVALUATION_PENDING"
   | "EVALUATED"
   | "RESULT_RELEASED"
+  | "RESULT_PUBLISHED"
   | "EXPIRED";
+export type AttemptStatus = SubmissionStatus;
+
+export interface EmailNotificationRequest {
+  notifyStudents?: boolean;
+  notifyStudent?: boolean;
+  notifyEvaluators?: boolean;
+  customMessage?: string | null;
+}
+
+export interface EmailNotificationStatus extends BaseEmailNotificationStatus {}
 
 export interface AssessmentCourseSummary {
   id: number;
@@ -44,6 +57,7 @@ export interface AssessmentQuestion {
   questionText: string;
   type: QuestionType;
   marks: number;
+  negativeMarks?: number;
   required: boolean;
   orderIndex?: number;
   options: AssessmentQuestionOption[];
@@ -81,6 +95,10 @@ export interface AssessmentSummary extends WithEmailNotificationStatus {
   canEdit?: boolean;
   canPublish?: boolean;
   canClose?: boolean;
+  canArchive?: boolean;
+  canDuplicate?: boolean;
+  canViewAnalytics?: boolean;
+  canEvaluate?: boolean;
   canViewSubmissions?: boolean;
   canStartAttempt?: boolean;
   canContinueAttempt?: boolean;
@@ -112,6 +130,7 @@ export interface AssessmentQuestionResponse {
   selectedOptionIds?: string[];
   textAnswer?: string | null;
   booleanAnswer?: boolean | null;
+  markedForReview?: boolean;
   savedAt?: string | null;
 }
 
@@ -141,6 +160,7 @@ export interface AssessmentAttempt extends WithEmailNotificationStatus {
   resultReleased?: boolean;
   autosaveSupported?: boolean;
   evaluationFinalized?: boolean;
+  connected?: boolean;
   questions: AssessmentAttemptQuestion[];
 }
 
@@ -186,6 +206,10 @@ export interface AssessmentResult {
   feedback?: string | null;
   resultReleasedAt?: string | null;
   evaluationPending?: boolean;
+  grade?: string | null;
+  submittedAt?: string | null;
+  timeTakenSeconds?: number | null;
+  canViewAnswerKey?: boolean;
   questionResults: AssessmentQuestionResult[];
 }
 
@@ -201,6 +225,45 @@ export interface AssessmentAnalyticsSummary {
   averageScore?: number | null;
 }
 
+export interface AssessmentQuestionDifficulty {
+  questionId: string;
+  questionText: string;
+  type: QuestionType;
+  totalAttempts: number;
+  correctCount: number;
+  incorrectCount: number;
+  skippedCount: number;
+  averageScore: number;
+  difficultyScore: number;
+}
+
+export interface AssessmentStudentPerformance {
+  attemptId: number;
+  studentId?: number | null;
+  studentName: string;
+  studentEmail?: string | null;
+  status: SubmissionStatus;
+  submittedAt?: string | null;
+  score?: number | null;
+  totalMarks: number;
+  percentage?: number | null;
+  passed?: boolean | null;
+}
+
+export interface AssessmentAnalytics extends AssessmentAnalyticsSummary {
+  assessmentId: number;
+  totalAssignedStudents: number;
+  totalAttempted: number;
+  totalSubmitted: number;
+  pendingEvaluations: number;
+  averageScore: number;
+  passPercentage: number;
+  highestScore: number;
+  lowestScore: number;
+  questionWiseDifficulty: AssessmentQuestionDifficulty[];
+  studentPerformance: AssessmentStudentPerformance[];
+}
+
 export interface TeacherAssessmentFilters {
   page?: number;
   pageSize?: number;
@@ -209,12 +272,25 @@ export interface TeacherAssessmentFilters {
   type?: AssessmentType | "ALL";
   courseId?: string;
   batchId?: string;
+  dateFrom?: string;
+  dateTo?: string;
 }
 
 export interface TeacherSubmissionFilters {
   page?: number;
   pageSize?: number;
-  status?: Extract<SubmissionStatus, "SUBMITTED" | "PENDING_EVALUATION" | "EVALUATED" | "RESULT_RELEASED"> | "ALL";
+  status?:
+    | Extract<
+        SubmissionStatus,
+        | "SUBMITTED"
+        | "AUTO_EVALUATED"
+        | "PENDING_EVALUATION"
+        | "MANUAL_EVALUATION_PENDING"
+        | "EVALUATED"
+        | "RESULT_RELEASED"
+        | "RESULT_PUBLISHED"
+      >
+    | "ALL";
   search?: string;
 }
 
@@ -225,6 +301,8 @@ export interface StudentAssessmentFilters {
   status?: AssessmentStatus | "ALL";
   courseId?: string;
   batchId?: string;
+  dateFrom?: string;
+  dateTo?: string;
 }
 
 export interface InstituteAssessmentFilters {
@@ -236,6 +314,8 @@ export interface InstituteAssessmentFilters {
   courseId?: string;
   batchId?: string;
   teacherId?: string;
+  dateFrom?: string;
+  dateTo?: string;
 }
 
 export interface QuestionEditorValues {
@@ -243,6 +323,7 @@ export interface QuestionEditorValues {
   questionText: string;
   type: QuestionType;
   marks: number;
+  negativeMarks: number;
   required: boolean;
   options: AssessmentQuestionOption[];
   explanation?: string;
@@ -265,7 +346,10 @@ export interface AssessmentFormValues {
   maxAttempts: number;
   allowLateSubmission: boolean;
   shuffleQuestions: boolean;
+  shuffleOptions: boolean;
   resultPublishMode: ResultPublishMode;
+  notifyStudentsByEmail: boolean;
+  emailCustomMessage: string;
   questions: QuestionEditorValues[];
 }
 
@@ -284,12 +368,16 @@ export interface AssessmentUpsertPayload {
   maxAttempts: number;
   allowLateSubmission: boolean;
   shuffleQuestions: boolean;
+  shuffleOptions?: boolean;
   resultPublishMode: ResultPublishMode;
+  notifyStudents?: boolean;
+  customMessage?: string | null;
   questions: Array<{
     id?: string | null;
     questionText: string;
     type: QuestionType;
     marks: number;
+    negativeMarks?: number;
     required: boolean;
     orderIndex: number;
     options?: Array<{
@@ -308,13 +396,24 @@ export interface SaveAttemptAnswerPayload {
   selectedOptionIds?: string[];
   textAnswer?: string | null;
   booleanAnswer?: boolean | null;
+  markedForReview?: boolean;
 }
 
 export interface EvaluateAttemptPayload {
   overallFeedback?: string | null;
+  notifyStudent?: boolean;
+  customMessage?: string | null;
   questionEvaluations: Array<{
     questionId: string;
     awardedMarks: number;
     feedback?: string | null;
   }>;
 }
+
+export interface PublishAssessmentPayload extends EmailNotificationRequest {}
+
+export interface CloseAssessmentPayload extends EmailNotificationRequest {}
+
+export interface PublishResultPayload extends EmailNotificationRequest {}
+
+export interface BulkPublishResultsPayload extends EmailNotificationRequest {}

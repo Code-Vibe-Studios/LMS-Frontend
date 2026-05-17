@@ -27,17 +27,19 @@ import { APP_ROUTES } from "@/lib/constants/routes";
 
 export function InstituteAdminAssessmentsPage() {
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<"ALL" | "DRAFT" | "PUBLISHED" | "CLOSED">("ALL");
+  const [status, setStatus] = useState<"ALL" | "DRAFT" | "PUBLISHED" | "CLOSED" | "ARCHIVED">("ALL");
   const [type, setType] = useState<AssessmentType | "ALL">("ALL");
   const [courseId, setCourseId] = useState("");
   const [batchId, setBatchId] = useState("");
   const [teacherId, setTeacherId] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [page, setPage] = useState(1);
   const deferredSearch = useDeferredValue(search);
 
   useEffect(() => {
     setPage(1);
-  }, [batchId, courseId, deferredSearch, status, teacherId, type]);
+  }, [batchId, courseId, dateFrom, dateTo, deferredSearch, status, teacherId, type]);
 
   const coursesQuery = useCourseOptionsQuery();
   const batchesQuery = useBatchesQuery();
@@ -52,8 +54,10 @@ export function InstituteAdminAssessmentsPage() {
       courseId: courseId || undefined,
       batchId: batchId || undefined,
       teacherId: teacherId || undefined,
+      dateFrom: dateFrom || undefined,
+      dateTo: dateTo || undefined,
     }),
-    [batchId, courseId, deferredSearch, page, status, teacherId, type],
+    [batchId, courseId, dateFrom, dateTo, deferredSearch, page, status, teacherId, type],
   );
 
   const analyticsQuery = useInstituteAssessmentAnalytics(filters);
@@ -101,8 +105,12 @@ export function InstituteAdminAssessmentsPage() {
         teacherId={teacherId}
         teacherOptions={teacherOptions}
         type={type}
+        dateFrom={dateFrom}
+        dateTo={dateTo}
         onBatchChange={setBatchId}
         onCourseChange={setCourseId}
+        onDateFromChange={setDateFrom}
+        onDateToChange={setDateTo}
         onSearchChange={setSearch}
         onStatusChange={setStatus}
         onTeacherChange={setTeacherId}

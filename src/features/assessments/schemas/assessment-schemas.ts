@@ -13,6 +13,7 @@ export const questionEditorSchema = z
     questionText: z.string().min(5, "Question text must be at least 5 characters."),
     type: z.enum(["SINGLE_CHOICE", "MULTIPLE_CHOICE", "TRUE_FALSE", "SHORT_ANSWER", "LONG_ANSWER"]),
     marks: z.number().min(1, "Marks must be at least 1."),
+    negativeMarks: z.number().min(0, "Negative marks cannot be negative."),
     required: z.boolean(),
     options: z.array(optionSchema),
     explanation: z.string().optional(),
@@ -54,6 +55,14 @@ export const questionEditorSchema = z
         });
       }
     }
+
+    if (value.negativeMarks > value.marks) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["negativeMarks"],
+        message: "Negative marks cannot exceed question marks.",
+      });
+    }
   });
 
 export const assessmentFormSchema = z
@@ -72,7 +81,10 @@ export const assessmentFormSchema = z
     maxAttempts: z.number().min(1, "At least one attempt must be allowed."),
     allowLateSubmission: z.boolean(),
     shuffleQuestions: z.boolean(),
+    shuffleOptions: z.boolean(),
     resultPublishMode: z.enum(["IMMEDIATE", "AFTER_EVALUATION", "MANUAL_RELEASE"]),
+    notifyStudentsByEmail: z.boolean(),
+    emailCustomMessage: z.string().max(2000, "Custom email message must be 2000 characters or less."),
     questions: z.array(questionEditorSchema),
   })
   .superRefine((value, ctx) => {

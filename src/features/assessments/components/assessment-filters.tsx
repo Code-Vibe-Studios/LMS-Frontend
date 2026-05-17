@@ -24,6 +24,7 @@ const statusOptions: Array<{ value: AssessmentStatus | "ALL"; label: string }> =
   { value: "DRAFT", label: "Draft" },
   { value: "PUBLISHED", label: "Published" },
   { value: "CLOSED", label: "Closed" },
+  { value: "ARCHIVED", label: "Archived" },
 ];
 
 const typeOptions: Array<{ value: AssessmentType | "ALL"; label: string }> = [
@@ -41,6 +42,8 @@ export function AssessmentFilters({
   courseId,
   batchId,
   teacherId,
+  dateFrom,
+  dateTo,
   courseOptions,
   batchOptions,
   teacherOptions,
@@ -51,6 +54,8 @@ export function AssessmentFilters({
   onCourseChange,
   onBatchChange,
   onTeacherChange,
+  onDateFromChange,
+  onDateToChange,
 }: {
   search: string;
   status: TeacherAssessmentFilters["status"] | StudentAssessmentFilters["status"] | InstituteAssessmentFilters["status"];
@@ -58,6 +63,8 @@ export function AssessmentFilters({
   courseId?: string;
   batchId?: string;
   teacherId?: string;
+  dateFrom?: string;
+  dateTo?: string;
   courseOptions: Option[];
   batchOptions: Option[];
   teacherOptions?: Option[];
@@ -68,6 +75,8 @@ export function AssessmentFilters({
   onCourseChange: (value: string) => void;
   onBatchChange: (value: string) => void;
   onTeacherChange?: (value: string) => void;
+  onDateFromChange?: (value: string) => void;
+  onDateToChange?: (value: string) => void;
 }) {
   return (
     <Card className="space-y-4">
@@ -81,7 +90,7 @@ export function AssessmentFilters({
         />
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-7">
         <Select value={status ?? "ALL"} onChange={(event) => onStatusChange(event.target.value as AssessmentStatus | "ALL")}>
           {statusOptions.map((option) => (
             <option key={option.value} value={option.value}>
@@ -127,6 +136,24 @@ export function AssessmentFilters({
               </option>
             ))}
           </Select>
+        ) : null}
+
+        {onDateFromChange ? (
+          <Input
+            max={dateTo || undefined}
+            type="date"
+            value={dateFrom ?? ""}
+            onChange={(event) => onDateFromChange(event.target.value)}
+          />
+        ) : null}
+
+        {onDateToChange ? (
+          <Input
+            min={dateFrom || undefined}
+            type="date"
+            value={dateTo ?? ""}
+            onChange={(event) => onDateToChange(event.target.value)}
+          />
         ) : null}
       </div>
     </Card>

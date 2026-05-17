@@ -20,9 +20,11 @@ import { APP_ROUTES } from "@/lib/constants/routes";
 
 export function StudentAssessmentsPage() {
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<"ALL" | "DRAFT" | "PUBLISHED" | "CLOSED">("ALL");
+  const [status, setStatus] = useState<"ALL" | "DRAFT" | "PUBLISHED" | "CLOSED" | "ARCHIVED">("ALL");
   const [courseId, setCourseId] = useState("");
   const [batchId, setBatchId] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const deferredSearch = useDeferredValue(search);
 
   useEffect(() => {
@@ -39,6 +41,8 @@ export function StudentAssessmentsPage() {
     status,
     courseId: courseId || undefined,
     batchId: batchId || undefined,
+    dateFrom: dateFrom || undefined,
+    dateTo: dateTo || undefined,
   });
 
   const courseOptions = (assignmentsQuery.data?.courses ?? []).map((item) => ({
@@ -66,9 +70,31 @@ export function StudentAssessmentsPage() {
         return end >= now && start <= now && assessment.status === "PUBLISHED";
       }),
       upcoming: items.filter((assessment) => new Date(assessment.startAt).getTime() > now),
+      missed: items.filter((assessment) => {
+        const end = new Date(assessment.endAt).getTime();
+        return (
+          end < now &&
+          assessment.status === "PUBLISHED" &&
+          ["NOT_STARTED", "IN_PROGRESS"].includes(assessment.studentState ?? "NOT_STARTED")
+        );
+      }),
       completed: items.filter((assessment) => {
         const end = new Date(assessment.endAt).getTime();
-        return end < now || ["SUBMITTED", "PENDING_EVALUATION", "EVALUATED", "RESULT_RELEASED", "EXPIRED"].includes(assessment.studentState ?? "");
+        const isMissed =
+          end < now &&
+          assessment.status === "PUBLISHED" &&
+          ["NOT_STARTED", "IN_PROGRESS"].includes(assessment.studentState ?? "NOT_STARTED");
+
+        if (isMissed) {
+          return false;
+        }
+
+        return (
+          end < now ||
+          ["SUBMITTED", "AUTO_EVALUATED", "PENDING_EVALUATION", "MANUAL_EVALUATION_PENDING", "EVALUATED", "RESULT_RELEASED", "RESULT_PUBLISHED", "EXPIRED"].includes(
+            assessment.studentState ?? "",
+          )
+        );
       }),
     };
   }, [assessmentsQuery.data?.items]);
@@ -92,8 +118,12 @@ export function StudentAssessmentsPage() {
         search={search}
         searchPlaceholder="Search by assessment title"
         status={status}
+        dateFrom={dateFrom}
+        dateTo={dateTo}
         onBatchChange={setBatchId}
         onCourseChange={setCourseId}
+        onDateFromChange={setDateFrom}
+        onDateToChange={setDateTo}
         onSearchChange={setSearch}
         onStatusChange={setStatus}
       />
@@ -101,6 +131,7 @@ export function StudentAssessmentsPage() {
       {!assessmentsQuery.isLoading &&
       !categorized.available.length &&
       !categorized.upcoming.length &&
+      !categorized.missed.length &&
       !categorized.completed.length ? (
         <Card>
           <EmptyState
@@ -123,6 +154,11 @@ export function StudentAssessmentsPage() {
             description="Scheduled assessments that have not opened yet."
             items={categorized.upcoming}
             title="Upcoming"
+          />
+          <StudentAssessmentSection
+            description="Assessments whose attempt window closed before you submitted."
+            items={categorized.missed}
+            title="Missed"
           />
           <StudentAssessmentSection
             description="Submitted, evaluated, and expired assessments stay here for reference."
@@ -180,7 +216,11 @@ function StudentAssessmentSection({
               </div>
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-400">Attempts left</p>
-                <p className="mt-2 font-medium text-ink-800">{assessment.attemptsLeft ?? "—"}</p>
+                <p className="mt-2 font-medium text-ink-800">
+                  {typeof assessment.attemptsUsed === "number"
+                    ? `${assessment.attemptsUsed}/${assessment.maxAttempts}`
+                    : assessment.attemptsLeft ?? "—"}
+                </p>
               </div>
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-400">Results</p>
@@ -189,9 +229,23 @@ function StudentAssessmentSection({
                 </p>
               </div>
             </div>
-            <Link href={APP_ROUTES.studentAssessmentDetail(assessment.id)}>
+            <Link
+              href={
+                assessment.canViewResult || assessment.resultAvailable
+                  ? APP_ROUTES.studentAssessmentResult(assessment.id)
+                  : assessment.canContinueAttempt
+                    ? APP_ROUTES.studentAssessmentAttempt(assessment.id)
+                    : APP_ROUTES.studentAssessmentDetail(assessment.id)
+              }
+            >
               <Button type="button" variant="outline">
-                Open assessment
+                {assessment.canViewResult || assessment.resultAvailable
+                  ? "View result"
+                  : assessment.canContinueAttempt
+                    ? "Continue"
+                    : assessment.canStartAttempt
+                      ? "Start"
+                      : "Open assessment"}
               </Button>
             </Link>
           </Card>

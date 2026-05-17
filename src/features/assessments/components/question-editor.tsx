@@ -39,6 +39,7 @@ function createDefaultQuestion(): QuestionEditorValues {
     questionText: "",
     type: "SINGLE_CHOICE",
     marks: 1,
+    negativeMarks: 0,
     required: true,
     options: createDefaultOptions("SINGLE_CHOICE"),
     explanation: "",
@@ -127,7 +128,7 @@ export function QuestionEditor({
           <Textarea placeholder="Enter the question prompt" {...form.register("questionText")} />
         </FormField>
 
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-4">
           <FormField label="Question type" required error={form.formState.errors.type?.message}>
             <Select {...form.register("type")}>
               <option value="SINGLE_CHOICE">Single choice</option>
@@ -139,6 +140,9 @@ export function QuestionEditor({
           </FormField>
           <FormField label="Marks" required error={form.formState.errors.marks?.message}>
             <Input min={1} type="number" {...form.register("marks", { valueAsNumber: true })} />
+          </FormField>
+          <FormField label="Negative marks" error={form.formState.errors.negativeMarks?.message}>
+            <Input min={0} type="number" {...form.register("negativeMarks", { valueAsNumber: true })} />
           </FormField>
           <FormField label="Required">
             <label className="flex h-12 items-center gap-3 rounded-2xl border border-ink-200 bg-white px-4 text-sm font-medium text-ink-700">

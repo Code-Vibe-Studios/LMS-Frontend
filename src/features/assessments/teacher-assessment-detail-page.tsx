@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowLeft, FilePenLine, SendHorizonal, Square, Users } from "lucide-react";
+import { Archive, ArrowLeft, Copy, FilePenLine, LineChart, SendHorizonal, Square, Users } from "lucide-react";
 
 import { AssessmentConfirmDialog } from "@/features/assessments/components/confirm-action-dialog";
 import { AssessmentStatusBadge } from "@/features/assessments/components/assessment-status-badge";
 import { AssessmentTypeBadge } from "@/features/assessments/components/assessment-type-badge";
 import {
+  useArchiveAssessmentMutation,
   useCloseAssessmentMutation,
+  useDuplicateAssessmentMutation,
   usePublishAssessmentMutation,
   useTeacherAssessment,
 } from "@/features/assessments/hooks/use-assessments";
@@ -17,13 +19,18 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { InlineError } from "@/components/ui/inline-error";
 import { PageHeader } from "@/components/ui/page-header";
+import { Textarea } from "@/components/ui/textarea";
 import { APP_ROUTES } from "@/lib/constants/routes";
 
 export function TeacherAssessmentDetailPage({ assessmentId }: { assessmentId: number }) {
   const assessmentQuery = useTeacherAssessment(assessmentId);
   const publishMutation = usePublishAssessmentMutation();
   const closeMutation = useCloseAssessmentMutation();
-  const [pendingAction, setPendingAction] = useState<"publish" | "close" | null>(null);
+  const duplicateMutation = useDuplicateAssessmentMutation();
+  const archiveMutation = useArchiveAssessmentMutation();
+  const [pendingAction, setPendingAction] = useState<"publish" | "close" | "duplicate" | "archive" | null>(null);
+  const [notifyStudents, setNotifyStudents] = useState(true);
+  const [customMessage, setCustomMessage] = useState("");
 
   const assessment = assessmentQuery.data;
 
@@ -33,11 +40,29 @@ export function TeacherAssessmentDetailPage({ assessmentId }: { assessmentId: nu
     }
 
     if (pendingAction === "publish") {
-      await publishMutation.mutateAsync(assessment.id);
+      await publishMutation.mutateAsync({
+        assessmentId: assessment.id,
+        payload: {
+          notifyStudents,
+          customMessage: customMessage.trim() || null,
+        },
+      });
+    } else if (pendingAction === "close") {
+      await closeMutation.mutateAsync({
+        assessmentId: assessment.id,
+        payload: {
+          notifyStudents,
+          customMessage: customMessage.trim() || null,
+        },
+      });
+    } else if (pendingAction === "duplicate") {
+      await duplicateMutation.mutateAsync(assessment.id);
     } else {
-      await closeMutation.mutateAsync(assessment.id);
+      await archiveMutation.mutateAsync(assessment.id);
     }
 
+    setNotifyStudents(true);
+    setCustomMessage("");
     setPendingAction(null);
   };
 
@@ -87,6 +112,12 @@ export function TeacherAssessmentDetailPage({ assessmentId }: { assessmentId: nu
               <Button type="button" variant="secondary">
                 <Users className="size-4" />
                 View submissions
+              </Button>
+            </Link>
+            <Link href={APP_ROUTES.teacherAssessmentAnalytics(assessment.id)}>
+              <Button type="button" variant="outline">
+                <LineChart className="size-4" />
+                Analytics
               </Button>
             </Link>
           </div>
@@ -174,6 +205,15 @@ export function TeacherAssessmentDetailPage({ assessmentId }: { assessmentId: nu
             ) : null}
             <div className="flex flex-col gap-3">
               <Button
+                disabled={!assessment.canDuplicate}
+                type="button"
+                variant="outline"
+                onClick={() => setPendingAction("duplicate")}
+              >
+                <Copy className="size-4" />
+                Duplicate assessment
+              </Button>
+              <Button
                 disabled={!assessment.canPublish || assessment.questions.length < 1}
                 type="button"
                 variant="secondary"
@@ -186,24 +226,77 @@ export function TeacherAssessmentDetailPage({ assessmentId }: { assessmentId: nu
                 <Square className="size-4" />
                 Close assessment
               </Button>
+              <Button
+                disabled={!assessment.canArchive}
+                type="button"
+                variant="danger"
+                onClick={() => setPendingAction("archive")}
+              >
+                <Archive className="size-4" />
+                Archive assessment
+              </Button>
             </div>
           </Card>
         </div>
       </div>
 
       <AssessmentConfirmDialog
-        confirmLabel={pendingAction === "close" ? "Close assessment" : "Publish assessment"}
+        confirmLabel={
+          pendingAction === "close"
+            ? "Close assessment"
+            : pendingAction === "archive"
+              ? "Archive assessment"
+              : pendingAction === "duplicate"
+                ? "Duplicate assessment"
+                : "Publish assessment"
+        }
         description={
           pendingAction === "close"
             ? "Students will lose access to active attempts and no new attempts can start after closure."
+            : pendingAction === "archive"
+              ? "Archived assessments are hidden from the active teacher workflow."
+              : pendingAction === "duplicate"
+                ? "A new draft copy with the same configuration and questions will be created."
             : "Students assigned to this batch will be able to view the assessment once it is published and will receive an email notification."
         }
-        isLoading={publishMutation.isPending || closeMutation.isPending}
+        isLoading={
+          publishMutation.isPending ||
+          closeMutation.isPending ||
+          duplicateMutation.isPending ||
+          archiveMutation.isPending
+        }
         open={Boolean(pendingAction)}
-        title={pendingAction === "close" ? "Close this assessment?" : "Publish this assessment?"}
+        title={
+          pendingAction === "close"
+            ? "Close this assessment?"
+            : pendingAction === "archive"
+              ? "Archive this assessment?"
+              : pendingAction === "duplicate"
+                ? "Duplicate this assessment?"
+                : "Publish this assessment?"
+        }
         onClose={() => setPendingAction(null)}
         onConfirm={handleConfirm}
-      />
+      >
+        {pendingAction === "publish" || pendingAction === "close" ? (
+          <div className="space-y-3 rounded-[24px] border border-ink-100 bg-white/70 p-4">
+            <label className="flex items-center gap-3 text-sm font-medium text-ink-700">
+              <input
+                checked={notifyStudents}
+                className="size-4"
+                type="checkbox"
+                onChange={(event) => setNotifyStudents(event.target.checked)}
+              />
+              Notify students by email
+            </label>
+            <Textarea
+              placeholder="Optional custom email message"
+              value={customMessage}
+              onChange={(event) => setCustomMessage(event.target.value)}
+            />
+          </div>
+        ) : null}
+      </AssessmentConfirmDialog>
     </div>
   );
 }

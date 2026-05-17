@@ -6,15 +6,21 @@ import { withEmailNotificationStatus } from "@/lib/api/email-notifications";
 import { buildListParams, normalizeEntity, normalizePaginatedResponse } from "@/lib/api/helpers";
 import type { PaginatedResponse } from "@/types/api";
 import type {
+  AssessmentAnalytics,
   AssessmentAnalyticsSummary,
   AssessmentAttempt,
   AssessmentDetail,
+  BulkPublishResultsPayload,
+  CloseAssessmentPayload,
+  EmailNotificationRequest,
   AssessmentResult,
   AssessmentSubmissionSummary,
   AssessmentSummary,
   AssessmentUpsertPayload,
   EvaluateAttemptPayload,
   InstituteAssessmentFilters,
+  PublishAssessmentPayload,
+  PublishResultPayload,
   SaveAttemptAnswerPayload,
   StudentAssessmentFilters,
   TeacherAssessmentFilters,
@@ -26,6 +32,7 @@ import {
   mapAssessmentSummary,
   mapAttempt,
   mapResult,
+  mapTeacherAnalytics,
   mapSubmissionSummary,
 } from "@/features/assessments/api/assessment-mappers";
 
@@ -51,6 +58,8 @@ function buildAssessmentListParams(
     courseId: filters.courseId,
     batchId: filters.batchId,
     teacherId: "teacherId" in filters ? filters.teacherId : undefined,
+    dateFrom: "dateFrom" in filters ? filters.dateFrom : undefined,
+    dateTo: "dateTo" in filters ? filters.dateTo : undefined,
   });
 }
 
@@ -102,13 +111,25 @@ export const assessmentApi = {
     const response = await apiClient.put(API_ENDPOINTS.assessments.teacher.detail(assessmentId), payload);
     return withEmailNotificationStatus(mapAssessmentDetail(response.data), response.data);
   },
-  async publishTeacherAssessment(assessmentId: number) {
-    const response = await apiClient.patch(API_ENDPOINTS.assessments.teacher.publish(assessmentId));
+  async publishTeacherAssessment(assessmentId: number, payload?: PublishAssessmentPayload) {
+    const response = await apiClient.patch(API_ENDPOINTS.assessments.teacher.publish(assessmentId), payload ?? {});
     return withEmailNotificationStatus(mapAssessmentDetail(response.data), response.data);
   },
-  async closeTeacherAssessment(assessmentId: number) {
-    const response = await apiClient.patch(API_ENDPOINTS.assessments.teacher.close(assessmentId));
+  async closeTeacherAssessment(assessmentId: number, payload?: CloseAssessmentPayload) {
+    const response = await apiClient.patch(API_ENDPOINTS.assessments.teacher.close(assessmentId), payload ?? {});
     return withEmailNotificationStatus(mapAssessmentDetail(response.data), response.data);
+  },
+  async archiveTeacherAssessment(assessmentId: number) {
+    const response = await apiClient.patch(API_ENDPOINTS.assessments.teacher.archive(assessmentId));
+    return withEmailNotificationStatus(mapAssessmentDetail(response.data), response.data);
+  },
+  async duplicateTeacherAssessment(assessmentId: number) {
+    const response = await apiClient.post(API_ENDPOINTS.assessments.teacher.duplicate(assessmentId));
+    return withEmailNotificationStatus(mapAssessmentDetail(response.data), response.data);
+  },
+  async getTeacherAssessmentAnalytics(assessmentId: number) {
+    const response = await apiClient.get(API_ENDPOINTS.assessments.teacher.analytics(assessmentId));
+    return mapTeacherAnalytics(response.data);
   },
   async listTeacherSubmissions(assessmentId: number, filters: TeacherSubmissionFilters = {}) {
     const response = await apiClient.get(API_ENDPOINTS.assessments.teacher.submissions(assessmentId), {
@@ -121,12 +142,20 @@ export const assessmentApi = {
     const response = await apiClient.get(API_ENDPOINTS.assessments.teacher.submissionDetail(assessmentId, attemptId));
     return mapAttempt(response.data);
   },
+  async getTeacherAttemptById(attemptId: number) {
+    const response = await apiClient.get(API_ENDPOINTS.assessments.teacherAttempts.detail(attemptId));
+    return mapAttempt(response.data);
+  },
   async saveTeacherEvaluation(assessmentId: number, attemptId: number, payload: EvaluateAttemptPayload) {
     const response = await apiClient.put(
       API_ENDPOINTS.assessments.teacher.evaluateSubmission(assessmentId, attemptId),
       payload,
     );
 
+    return withEmailNotificationStatus(mapAttempt(response.data), response.data);
+  },
+  async saveTeacherEvaluationByAttempt(attemptId: number, payload: EvaluateAttemptPayload) {
+    const response = await apiClient.put(API_ENDPOINTS.assessments.teacherAttempts.evaluate(attemptId), payload);
     return withEmailNotificationStatus(mapAttempt(response.data), response.data);
   },
   async finalizeTeacherEvaluation(assessmentId: number, attemptId: number) {
@@ -136,8 +165,33 @@ export const assessmentApi = {
 
     return withEmailNotificationStatus(mapAttempt(response.data), response.data);
   },
-  async releaseTeacherResults(assessmentId: number) {
-    const response = await apiClient.patch(API_ENDPOINTS.assessments.teacher.releaseResults(assessmentId));
+  async finalizeTeacherEvaluationByAttempt(attemptId: number) {
+    const response = await apiClient.patch(API_ENDPOINTS.assessments.teacherAttempts.finalizeEvaluation(attemptId));
+    return withEmailNotificationStatus(mapAttempt(response.data), response.data);
+  },
+  async publishTeacherResult(assessmentId: number, attemptId: number, payload?: PublishResultPayload) {
+    const response = await apiClient.patch(
+      API_ENDPOINTS.assessments.teacher.publishResult(assessmentId, attemptId),
+      payload ?? {},
+    );
+    return withEmailNotificationStatus(mapAttempt(response.data), response.data);
+  },
+  async publishTeacherResultByAttempt(attemptId: number, payload?: PublishResultPayload) {
+    const response = await apiClient.patch(
+      API_ENDPOINTS.assessments.teacherAttempts.publishResult(attemptId),
+      payload ?? {},
+    );
+    return withEmailNotificationStatus(mapAttempt(response.data), response.data);
+  },
+  async releaseTeacherResults(assessmentId: number, payload?: BulkPublishResultsPayload) {
+    const response = await apiClient.patch(API_ENDPOINTS.assessments.teacher.releaseResults(assessmentId), payload ?? {});
+    return withEmailNotificationStatus(mapAssessmentDetail(response.data), response.data);
+  },
+  async sendEvaluationReminder(assessmentId: number, payload?: EmailNotificationRequest) {
+    const response = await apiClient.post(
+      API_ENDPOINTS.assessments.teacher.reminderEvaluators(assessmentId),
+      payload ?? {},
+    );
     return withEmailNotificationStatus(mapAssessmentDetail(response.data), response.data);
   },
   async listStudentAssessments(filters: StudentAssessmentFilters = {}) {
@@ -167,8 +221,16 @@ export const assessmentApi = {
     const response = await apiClient.post(API_ENDPOINTS.assessments.student.submitAttempt(assessmentId, attemptId));
     return mapAttempt(response.data);
   },
+  async getStudentAttemptDetails(attemptId: number) {
+    const response = await apiClient.get(API_ENDPOINTS.assessments.student.attemptDetail(attemptId));
+    return mapAttempt(response.data);
+  },
   async getStudentResult(assessmentId: number) {
     const response = await apiClient.get(API_ENDPOINTS.assessments.student.result(assessmentId));
+    return mapResult(response.data);
+  },
+  async getStudentResultByAttempt(attemptId: number) {
+    const response = await apiClient.get(API_ENDPOINTS.assessments.student.resultByAttempt(attemptId));
     return mapResult(response.data);
   },
   async listInstituteAssessments(filters: InstituteAssessmentFilters = {}) {
@@ -192,6 +254,7 @@ export const assessmentApi = {
 };
 
 export type {
+  AssessmentAnalytics,
   AssessmentAnalyticsSummary,
   AssessmentAttempt,
   AssessmentDetail,

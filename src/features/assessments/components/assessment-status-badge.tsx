@@ -6,7 +6,7 @@ import { formatAssessmentStatus } from "@/features/assessments/utils/assessment-
 
 export function AssessmentStatusBadge({ status }: { status: AssessmentStatus }) {
   const tone =
-    status === "PUBLISHED" ? "success" : status === "CLOSED" ? "neutral" : "warning";
+    status === "PUBLISHED" ? "success" : status === "CLOSED" || status === "ARCHIVED" ? "neutral" : "warning";
 
   return <StatusPill label={formatAssessmentStatus(status)} tone={tone} />;
 }

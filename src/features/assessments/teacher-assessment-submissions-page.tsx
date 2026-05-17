@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useDeferredValue, useEffect, useState } from "react";
-import { ArrowLeft, Eye, SendHorizonal } from "lucide-react";
+import { ArrowLeft, BellRing, Eye, SendHorizonal } from "lucide-react";
 
 import { AssessmentConfirmDialog } from "@/features/assessments/components/confirm-action-dialog";
 import { SubmissionStatusPill } from "@/features/assessments/components/submission-status-pill";
 import {
   useReleaseResultsMutation,
+  useSendEvaluationReminderMutation,
   useTeacherAssessment,
   useTeacherSubmissions,
 } from "@/features/assessments/hooks/use-assessments";
@@ -20,13 +21,17 @@ import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { PaginationControls } from "@/components/ui/pagination-controls";
 import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { APP_ROUTES } from "@/lib/constants/routes";
 
 const submissionStatuses = [
   { value: "ALL", label: "All submissions" },
   { value: "SUBMITTED", label: "Submitted" },
+  { value: "AUTO_EVALUATED", label: "Auto evaluated" },
   { value: "PENDING_EVALUATION", label: "Pending evaluation" },
+  { value: "MANUAL_EVALUATION_PENDING", label: "Manual evaluation pending" },
   { value: "EVALUATED", label: "Evaluated" },
+  { value: "RESULT_PUBLISHED", label: "Result published" },
   { value: "RESULT_RELEASED", label: "Result released" },
 ] as const;
 
@@ -35,6 +40,8 @@ export function TeacherAssessmentSubmissionsPage({ assessmentId }: { assessmentI
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [showReleaseDialog, setShowReleaseDialog] = useState(false);
+  const [notifyStudents, setNotifyStudents] = useState(true);
+  const [releaseMessage, setReleaseMessage] = useState("");
   const deferredSearch = useDeferredValue(search);
 
   useEffect(() => {
@@ -49,6 +56,7 @@ export function TeacherAssessmentSubmissionsPage({ assessmentId }: { assessmentI
     status,
   });
   const releaseResultsMutation = useReleaseResultsMutation();
+  const reminderMutation = useSendEvaluationReminderMutation();
 
   const assessment = assessmentQuery.data;
   const submissions = submissionsQuery.data?.items ?? [];
@@ -70,6 +78,23 @@ export function TeacherAssessmentSubmissionsPage({ assessmentId }: { assessmentI
                 Release results
               </Button>
             ) : null}
+            <Button
+              disabled={!assessment || !submissions.length}
+              isLoading={reminderMutation.isPending}
+              type="button"
+              variant="outline"
+              onClick={() =>
+                reminderMutation.mutate({
+                  assessmentId,
+                  payload: {
+                    notifyEvaluators: true,
+                  },
+                })
+              }
+            >
+              <BellRing className="size-4" />
+              Send evaluator reminder
+            </Button>
           </div>
         }
         description="Review attempt status, open individual submissions, and release results when your policy requires it."
@@ -121,10 +146,10 @@ export function TeacherAssessmentSubmissionsPage({ assessmentId }: { assessmentI
                   </div>
                 </div>
 
-                <Link href={APP_ROUTES.teacherAssessmentSubmissionDetail(assessmentId, submission.attemptId)}>
+                <Link href={APP_ROUTES.teacherAssessmentAttemptEvaluate(submission.attemptId)}>
                   <Button type="button" variant="outline">
                     <Eye className="size-4" />
-                    Review submission
+                    Evaluate
                   </Button>
                 </Link>
               </div>
@@ -150,10 +175,35 @@ export function TeacherAssessmentSubmissionsPage({ assessmentId }: { assessmentI
         title="Release results for this assessment?"
         onClose={() => setShowReleaseDialog(false)}
         onConfirm={async () => {
-          await releaseResultsMutation.mutateAsync(assessmentId);
+          await releaseResultsMutation.mutateAsync({
+            assessmentId,
+            payload: {
+              notifyStudents,
+              customMessage: releaseMessage.trim() || null,
+            },
+          });
           setShowReleaseDialog(false);
+          setNotifyStudents(true);
+          setReleaseMessage("");
         }}
-      />
+      >
+        <div className="space-y-3 rounded-[24px] border border-ink-100 bg-white/70 p-4">
+          <label className="flex items-center gap-3 text-sm font-medium text-ink-700">
+            <input
+              checked={notifyStudents}
+              className="size-4"
+              type="checkbox"
+              onChange={(event) => setNotifyStudents(event.target.checked)}
+            />
+            Notify all students by email when results are published
+          </label>
+          <Textarea
+            placeholder="Optional custom result release email message"
+            value={releaseMessage}
+            onChange={(event) => setReleaseMessage(event.target.value)}
+          />
+        </div>
+      </AssessmentConfirmDialog>
     </div>
   );
 }
