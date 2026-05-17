@@ -104,6 +104,9 @@ export const API_ENDPOINTS = {
     root: "/api/v1/institute-admin/teachers",
     status: (id: number) => `/api/v1/institute-admin/teachers/${id}/status`,
   },
+  managers: {
+    root: "/api/v1/institute-admin/managers",
+  },
   students: {
     root: "/api/v1/institute-admin/students",
   },

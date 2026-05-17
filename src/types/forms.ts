@@ -4,6 +4,7 @@ export interface TeacherFormValues {
   email: string;
   phone: string;
   password: string;
+  role?: "TEACHER" | "MANAGER";
   status: "ACTIVE" | "INACTIVE";
 }
 

@@ -4,7 +4,7 @@ import { apiClient, type ApiRequestConfig } from "@/lib/api/client";
 import { API_ENDPOINTS } from "@/lib/api/endpoints";
 import { getEmailNotificationStatus, withEmailNotificationStatus } from "@/lib/api/email-notifications";
 import { normalizeArrayPayload, normalizeEntity } from "@/lib/api/helpers";
-import type { LoginPayload, LoginResponse } from "@/types/auth";
+import type { LoginPayload, LoginResponse, UserRole } from "@/types/auth";
 import type { ApiResponse } from "@/types/api";
 import type {
   AdminDashboardSummary,
@@ -34,6 +34,22 @@ function getFullName(firstName: string, lastName: string) {
   return `${firstName} ${lastName}`.trim();
 }
 
+function parseUserRole(value: unknown, fallback: UserRole = "STUDENT"): UserRole {
+  const normalized = typeof value === "string" ? value.trim().toUpperCase() : "";
+
+  if (
+    normalized === "SUPER_ADMIN" ||
+    normalized === "INSTITUTE_ADMIN" ||
+    normalized === "MANAGER" ||
+    normalized === "TEACHER" ||
+    normalized === "STUDENT"
+  ) {
+    return normalized;
+  }
+
+  return fallback;
+}
+
 function mapAuthUser(rawUser: Record<string, unknown>, fallbackEmail?: string) {
   const rawInstitute = rawUser.institute as Record<string, unknown> | undefined;
   const firstName = String(rawUser.firstName ?? "").trim();
@@ -46,7 +62,7 @@ function mapAuthUser(rawUser: Record<string, unknown>, fallbackEmail?: string) {
     fullName: getFullName(firstName, lastName),
     email: String(rawUser.email ?? fallbackEmail ?? ""),
     phone: rawUser.phone == null ? null : String(rawUser.phone),
-    role: String(rawUser.role ?? "") as LoginResponse["user"]["role"],
+    role: parseUserRole(rawUser.role),
     status: String(rawUser.status ?? "ACTIVE") as LoginResponse["user"]["status"],
     instituteName: rawInstitute ? String(rawInstitute.name ?? "") : null,
   } satisfies LoginResponse["user"];
@@ -58,11 +74,24 @@ function mapTeacher(payload: {
   lastName: string;
   email: string;
   phone: string;
+  role?: string;
   status: Teacher["status"];
 }): Teacher {
   return {
     ...payload,
+    role: parseUserRole(payload.role, "TEACHER"),
     fullName: getFullName(payload.firstName, payload.lastName),
+  };
+}
+
+function toInstituteStaffPayload(payload: TeacherFormValues) {
+  return {
+    firstName: payload.firstName,
+    lastName: payload.lastName,
+    email: payload.email,
+    phone: payload.phone,
+    password: payload.password,
+    status: payload.status,
   };
 }
 
@@ -192,7 +221,12 @@ export const teachersService = {
     return normalizeArrayPayload<Parameters<typeof mapTeacher>[0]>(response.data).map(mapTeacher);
   },
   async create(payload: TeacherFormValues) {
-    const response = await apiClient.post(API_ENDPOINTS.teachers.root, payload);
+    const requestPayload = toInstituteStaffPayload(payload);
+    const response =
+      payload.role === "MANAGER"
+        ? await apiClient.post(API_ENDPOINTS.managers.root, requestPayload)
+        : await apiClient.post(API_ENDPOINTS.teachers.root, requestPayload);
+
     return withEmailNotificationStatus(
       mapTeacher(normalizeEntity<Parameters<typeof mapTeacher>[0]>(response.data)),
       response.data,
@@ -210,11 +244,13 @@ export const teachersService = {
   },
   async listOptions() {
     const items = await teachersService.list();
-    return items.map<SelectionOption>((teacher) => ({
-      value: String(teacher.id),
-      label: teacher.fullName,
-      description: teacher.email,
-    }));
+    return items
+      .filter((teacher) => teacher.role === "TEACHER")
+      .map<SelectionOption>((teacher) => ({
+        value: String(teacher.id),
+        label: teacher.fullName,
+        description: teacher.email,
+      }));
   },
 };
 

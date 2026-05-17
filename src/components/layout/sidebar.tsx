@@ -44,7 +44,7 @@ export function Sidebar({ role }: { role: UserRole }) {
         <p className="mt-3 text-sm leading-6 text-white/70">
           {role === "SUPER_ADMIN"
             ? "Oversee platform operations and move across admin workspaces with full access."
-            : role === "INSTITUTE_ADMIN"
+            : role === "INSTITUTE_ADMIN" || role === "MANAGER"
             ? "Manage teaching operations, cohorts, content, and live delivery from one place."
             : role === "TEACHER"
               ? "Host live classes and publish protected learning content for your assigned batches."

@@ -69,7 +69,12 @@ function readOptionalNumber(value: Record<string, unknown>, keys: string[]) {
 function parseRole(value: string): UserRole {
   const normalized = value.trim().toUpperCase();
 
-  if (normalized === "SUPER_ADMIN" || normalized === "INSTITUTE_ADMIN" || normalized === "TEACHER") {
+  if (
+    normalized === "SUPER_ADMIN" ||
+    normalized === "INSTITUTE_ADMIN" ||
+    normalized === "MANAGER" ||
+    normalized === "TEACHER"
+  ) {
     return normalized;
   }
 

@@ -31,16 +31,19 @@ export function useCreateTeacherMutation() {
   return useMutation({
     mutationFn: teachersService.create,
     onSuccess: (teacher) => {
+      const roleLabel = teacher.role === "MANAGER" ? "Manager" : "Teacher";
+      const roleObject = teacher.role === "MANAGER" ? "manager" : "teacher";
+
       showEmailAwareSuccessToast(teacher, {
-        success: "Teacher created successfully.",
-        emailSuccess: "Teacher created successfully. Login details have been sent to the teacher by email.",
-        emailFailure: "Teacher created successfully, but email notification could not be sent.",
+        success: `${roleLabel} created successfully.`,
+        emailSuccess: `${roleLabel} created successfully. Login details have been sent to the ${roleObject} by email.`,
+        emailFailure: `${roleLabel} created successfully, but email notification could not be sent.`,
       });
       queryClient.invalidateQueries({ queryKey: queryKeys.teachers });
       queryClient.invalidateQueries({ queryKey: queryKeys.teacherOptions });
     },
     onError: (error) => {
-      toast.error(getApiErrorMessage(error, "Unable to create teacher."));
+      toast.error(getApiErrorMessage(error, "Unable to create user."));
     },
   });
 }
@@ -69,14 +72,17 @@ export function useUpdateTeacherStatusMutation() {
       return { previousTeachers };
     },
     onSuccess: (teacher, { active }) => {
+      const roleLabel = teacher.role === "MANAGER" ? "Manager" : "Teacher";
+      const roleObject = teacher.role === "MANAGER" ? "manager" : "teacher";
+
       showEmailAwareSuccessToast(teacher, {
-        success: active ? "Teacher activated." : "Teacher deactivated.",
+        success: active ? `${roleLabel} activated.` : `${roleLabel} deactivated.`,
         emailSuccess: active
-          ? "Teacher activated. Status change notification has been emailed to the teacher."
-          : "Teacher deactivated. Status change notification has been emailed to the teacher.",
+          ? `${roleLabel} activated. Status change notification has been emailed to the ${roleObject}.`
+          : `${roleLabel} deactivated. Status change notification has been emailed to the ${roleObject}.`,
         emailFailure: active
-          ? "Teacher activated, but email notification could not be sent."
-          : "Teacher deactivated, but email notification could not be sent.",
+          ? `${roleLabel} activated, but email notification could not be sent.`
+          : `${roleLabel} deactivated, but email notification could not be sent.`,
       });
     },
     onError: (error, _, context) => {

@@ -29,7 +29,7 @@ export function InstituteAdminLiveClassesPage() {
           </Link>
         }
         description="Schedule institute-wide live classes, track their lifecycle, and export attendance after delivery."
-        eyebrow="Institute admin"
+        eyebrow="Institute operations"
         title="Live classes"
       />
 

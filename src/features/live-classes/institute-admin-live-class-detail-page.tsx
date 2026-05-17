@@ -135,7 +135,7 @@ export function InstituteAdminLiveClassDetailPage({ sessionId }: { sessionId: st
           </div>
         }
         description="Review the scheduled window, host assignment, attendance readiness, and recording lifecycle for this class."
-        eyebrow="Institute admin"
+        eyebrow="Institute operations"
         title={liveClass.title}
       />
 

@@ -18,6 +18,7 @@ export interface Teacher extends WithEmailNotificationStatus {
   fullName: string;
   email: string;
   phone: string;
+  role: UserRole;
   status: EntityStatus;
 }
 
