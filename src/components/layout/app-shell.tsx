@@ -29,7 +29,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <StatusPill
                 label={user.role.replace("_", " ")}
                 tone={
-                  user.role === "SUPER_ADMIN" || user.role === "INSTITUTE_ADMIN"
+                  user.role === "SUPER_ADMIN" || user.role === "INSTITUTE_ADMIN" || user.role === "MANAGER"
                     ? "info"
                     : user.role === "TEACHER"
                       ? "warning"

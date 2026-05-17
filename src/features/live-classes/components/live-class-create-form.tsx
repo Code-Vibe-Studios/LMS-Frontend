@@ -89,7 +89,7 @@ export function LiveClassCreateForm({
       <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ocean-600">Scheduling</p>
       <h2 className="mt-3 font-display text-3xl text-ink-900">Create a live class</h2>
       <p className="mt-2 text-sm leading-6 text-ink-500">
-        Institute admins schedule batch-scoped live classes and select the assigned teacher who will host the session. Assigned users will be notified by email after scheduling.
+        Institute operations users schedule batch-scoped live classes and select the assigned teacher who will host the session. Assigned users will be notified by email after scheduling.
       </p>
 
       <form

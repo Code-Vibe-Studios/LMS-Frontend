@@ -41,7 +41,7 @@ export function AdminDashboardPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Institute Admin"
+        eyebrow="Institute Dashboard"
         title="Operational command for your LMS"
         description="Track faculty, students, course inventory, and live cohorts from one role-aware workspace."
       />

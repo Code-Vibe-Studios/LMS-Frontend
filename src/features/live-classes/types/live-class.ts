@@ -6,7 +6,7 @@ export type MeetingScope = Extract<LiveClassScope, "teacher" | "student">;
 export type LiveClassProvider = "JITSI";
 export type LiveClassStatus = "SCHEDULED" | "LIVE" | "COMPLETED" | "CANCELLED" | "FAILED";
 export type RecordingStatus = "NOT_STARTED" | "RECORDING" | "PROCESSING" | "AVAILABLE" | "FAILED";
-export type LiveClassRole = "INSTITUTE_ADMIN" | "TEACHER" | "STUDENT";
+export type LiveClassRole = "INSTITUTE_ADMIN" | "MANAGER" | "TEACHER" | "STUDENT";
 export type LiveClassParticipantEventType = "JOIN" | "LEAVE";
 export type LiveClassRecordingEventType = "RECORDING_STARTED" | "RECORDING_STOPPED" | "RECORDING_FAILED";
 

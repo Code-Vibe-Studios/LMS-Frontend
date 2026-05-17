@@ -12,6 +12,7 @@ export const teacherFormSchema = z.object({
     .string()
     .min(8, "Temporary password must be at least 8 characters.")
     .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).{8,64}$/, "Password must include upper, lower, number, and symbol."),
+  role: z.enum(["TEACHER", "MANAGER"]),
   status: z.enum(["ACTIVE", "INACTIVE"]),
 });
 

@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { authCookieNames } from "@/lib/auth/cookie-names";
 
-type UserRole = "SUPER_ADMIN" | "INSTITUTE_ADMIN" | "TEACHER" | "STUDENT";
+type UserRole = "SUPER_ADMIN" | "INSTITUTE_ADMIN" | "MANAGER" | "TEACHER" | "STUDENT";
 
 const APP_ROUTES = {
   login: "/login",
@@ -18,14 +18,14 @@ const APP_ROUTES = {
 } as const;
 
 const ROLE_ROUTE_ACCESS: Array<{ prefix: string; roles: UserRole[] }> = [
-  { prefix: APP_ROUTES.profile, roles: ["SUPER_ADMIN", "INSTITUTE_ADMIN", "TEACHER", "STUDENT"] },
+  { prefix: APP_ROUTES.profile, roles: ["SUPER_ADMIN", "INSTITUTE_ADMIN", "MANAGER", "TEACHER", "STUDENT"] },
   { prefix: APP_ROUTES.superAdminRoot, roles: ["SUPER_ADMIN"] },
-  { prefix: APP_ROUTES.instituteAdminRoot, roles: ["INSTITUTE_ADMIN"] },
-  { prefix: APP_ROUTES.adminDashboard, roles: ["INSTITUTE_ADMIN"] },
-  { prefix: "/teachers", roles: ["INSTITUTE_ADMIN"] },
-  { prefix: "/students", roles: ["INSTITUTE_ADMIN"] },
-  { prefix: "/courses", roles: ["INSTITUTE_ADMIN"] },
-  { prefix: "/batches", roles: ["INSTITUTE_ADMIN"] },
+  { prefix: APP_ROUTES.instituteAdminRoot, roles: ["INSTITUTE_ADMIN", "MANAGER"] },
+  { prefix: APP_ROUTES.adminDashboard, roles: ["INSTITUTE_ADMIN", "MANAGER"] },
+  { prefix: "/teachers", roles: ["INSTITUTE_ADMIN", "MANAGER"] },
+  { prefix: "/students", roles: ["INSTITUTE_ADMIN", "MANAGER"] },
+  { prefix: "/courses", roles: ["INSTITUTE_ADMIN", "MANAGER"] },
+  { prefix: "/batches", roles: ["INSTITUTE_ADMIN", "MANAGER"] },
   { prefix: APP_ROUTES.teacherRoot, roles: ["TEACHER"] },
   { prefix: APP_ROUTES.studentRoot, roles: ["STUDENT"] },
 ];
@@ -39,6 +39,7 @@ function getDefaultRouteForRole(role?: UserRole | null) {
     case "SUPER_ADMIN":
       return APP_ROUTES.superAdminDashboard;
     case "INSTITUTE_ADMIN":
+    case "MANAGER":
       return APP_ROUTES.adminDashboard;
     case "TEACHER":
       return APP_ROUTES.teacherDashboard;

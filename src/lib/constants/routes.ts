@@ -66,27 +66,27 @@ export const SIDEBAR_NAV_ITEMS: NavItem[] = [
     matchStartsWith: [APP_ROUTES.superAdminInstituteAdminCreate],
     roles: ["SUPER_ADMIN"],
   },
-  { label: "Dashboard", href: APP_ROUTES.adminDashboard, roles: ["INSTITUTE_ADMIN"] },
-  { label: "Teachers", href: APP_ROUTES.teachers, roles: ["INSTITUTE_ADMIN"] },
-  { label: "Students", href: APP_ROUTES.students, roles: ["INSTITUTE_ADMIN"] },
-  { label: "Courses", href: APP_ROUTES.courses, roles: ["INSTITUTE_ADMIN"] },
+  { label: "Dashboard", href: APP_ROUTES.adminDashboard, roles: ["INSTITUTE_ADMIN", "MANAGER"] },
+  { label: "Teachers", href: APP_ROUTES.teachers, roles: ["INSTITUTE_ADMIN", "MANAGER"] },
+  { label: "Students", href: APP_ROUTES.students, roles: ["INSTITUTE_ADMIN", "MANAGER"] },
+  { label: "Courses", href: APP_ROUTES.courses, roles: ["INSTITUTE_ADMIN", "MANAGER"] },
   {
     label: "Assessments",
     href: APP_ROUTES.adminAssessments,
     matchStartsWith: [APP_ROUTES.adminAssessments],
-    roles: ["INSTITUTE_ADMIN"],
+    roles: ["INSTITUTE_ADMIN", "MANAGER"],
   },
   {
     label: "Live Classes",
     href: APP_ROUTES.adminLiveClasses,
     matchStartsWith: [APP_ROUTES.adminLiveClasses],
-    roles: ["INSTITUTE_ADMIN"],
+    roles: ["INSTITUTE_ADMIN", "MANAGER"],
   },
   {
     label: "Batches",
     href: APP_ROUTES.batches,
     matchStartsWith: [APP_ROUTES.batches, APP_ROUTES.instituteAdminBatches],
-    roles: ["INSTITUTE_ADMIN"],
+    roles: ["INSTITUTE_ADMIN", "MANAGER"],
   },
   { label: "My Dashboard", href: APP_ROUTES.teacherDashboard, roles: ["TEACHER"] },
   {
@@ -136,7 +136,7 @@ export const SIDEBAR_NAV_ITEMS: NavItem[] = [
     label: "Profile",
     href: APP_ROUTES.profile,
     matchStartsWith: [APP_ROUTES.profile],
-    roles: ["SUPER_ADMIN", "INSTITUTE_ADMIN", "TEACHER", "STUDENT"],
+    roles: ["SUPER_ADMIN", "INSTITUTE_ADMIN", "MANAGER", "TEACHER", "STUDENT"],
   },
 ];
 
@@ -145,6 +145,7 @@ export function getDefaultRouteForRole(role?: UserRole | null) {
     case "SUPER_ADMIN":
       return APP_ROUTES.superAdminDashboard;
     case "INSTITUTE_ADMIN":
+    case "MANAGER":
       return APP_ROUTES.adminDashboard;
     case "TEACHER":
       return APP_ROUTES.teacherDashboard;
@@ -180,31 +181,31 @@ export const ROLE_ROUTE_ACCESS: Array<{ prefix: string; roles: UserRole[] }> = [
   },
   {
     prefix: APP_ROUTES.instituteAdminRoot,
-    roles: ["INSTITUTE_ADMIN"],
+    roles: ["INSTITUTE_ADMIN", "MANAGER"],
   },
   {
     prefix: APP_ROUTES.adminDashboard,
-    roles: ["INSTITUTE_ADMIN"],
+    roles: ["INSTITUTE_ADMIN", "MANAGER"],
   },
   {
     prefix: APP_ROUTES.teachers,
-    roles: ["INSTITUTE_ADMIN"],
+    roles: ["INSTITUTE_ADMIN", "MANAGER"],
   },
   {
     prefix: APP_ROUTES.students,
-    roles: ["INSTITUTE_ADMIN"],
+    roles: ["INSTITUTE_ADMIN", "MANAGER"],
   },
   {
     prefix: APP_ROUTES.courses,
-    roles: ["INSTITUTE_ADMIN"],
+    roles: ["INSTITUTE_ADMIN", "MANAGER"],
   },
   {
     prefix: APP_ROUTES.batches,
-    roles: ["INSTITUTE_ADMIN"],
+    roles: ["INSTITUTE_ADMIN", "MANAGER"],
   },
   {
     prefix: APP_ROUTES.profile,
-    roles: ["SUPER_ADMIN", "INSTITUTE_ADMIN", "TEACHER", "STUDENT"],
+    roles: ["SUPER_ADMIN", "INSTITUTE_ADMIN", "MANAGER", "TEACHER", "STUDENT"],
   },
   {
     prefix: "/teacher",

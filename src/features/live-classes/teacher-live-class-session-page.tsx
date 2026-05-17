@@ -159,7 +159,7 @@ export function TeacherLiveClassSessionPage({ sessionId }: { sessionId: string }
   const meetingReturnPath = toLmsPath(meetingQuery.data?.returnUrl) ?? APP_ROUTES.teacherLiveClassDetail(liveClass?.sessionId ?? sessionId);
 
   function toKnownRole(value?: string): LiveClassRole | undefined {
-    if (value === "INSTITUTE_ADMIN" || value === "TEACHER" || value === "STUDENT") {
+    if (value === "INSTITUTE_ADMIN" || value === "MANAGER" || value === "TEACHER" || value === "STUDENT") {
       return value;
     }
 

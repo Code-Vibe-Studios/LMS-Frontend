@@ -18,7 +18,9 @@ import { Select } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
 import { teacherFormSchema } from "@/features/admin/schemas";
 import { useCreateTeacherMutation, useTeachersQuery, useUpdateTeacherStatusMutation } from "@/hooks/use-teachers";
+import { canCreateManager, canDeactivateUser, getCreatableInstituteUserRoles } from "@/lib/auth/permissions";
 import { buildClientPagination } from "@/lib/api/helpers";
+import { useAuthStore } from "@/store/auth-store";
 import type { TeacherFormValues } from "@/types/forms";
 
 type TeacherFormSchemaValues = z.infer<typeof teacherFormSchema>;
@@ -29,10 +31,14 @@ const defaultValues: TeacherFormValues = {
   email: "",
   phone: "",
   password: "",
+  role: "TEACHER",
   status: "ACTIVE",
 };
 
 export function TeachersPage() {
+  const currentUserRole = useAuthStore((state) => state.user?.role ?? null);
+  const canCreateManagerUsers = canCreateManager(currentUserRole);
+  const creatableRoles = getCreatableInstituteUserRoles(currentUserRole);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("ALL");
   const [page, setPage] = useState(1);
@@ -63,7 +69,10 @@ export function TeachersPage() {
   });
 
   const onSubmit = form.handleSubmit(async (values) => {
-    await createTeacherMutation.mutateAsync(values);
+    await createTeacherMutation.mutateAsync({
+      ...values,
+      role: canCreateManagerUsers ? values.role : "TEACHER",
+    });
     form.reset(defaultValues);
   });
 
@@ -72,7 +81,7 @@ export function TeachersPage() {
       <PageHeader
         eyebrow="People"
         title="Teacher management"
-        description="Create teacher profiles, search your faculty list, and quickly activate or deactivate access."
+        description="Create teacher profiles, review staff records, and quickly activate or deactivate access."
       />
 
       <section className="grid gap-6 xl:grid-cols-[minmax(0,1.55fr)_420px]">
@@ -109,7 +118,7 @@ export function TeachersPage() {
               {
                 key: "role",
                 header: "Role",
-                cell: () => "Teacher",
+                cell: (teacher) => formatRoleLabel(teacher.role),
               },
               {
                 key: "status",
@@ -117,20 +126,22 @@ export function TeachersPage() {
                 cell: (teacher) => (
                   <div className="flex items-center gap-3">
                     <StatusPill label={teacher.status} tone={teacher.status === "ACTIVE" ? "success" : "neutral"} />
-                    <Button
-                      size="sm"
-                      variant={teacher.status === "ACTIVE" ? "outline" : "secondary"}
-                      isLoading={updateStatusMutation.isPending && updateStatusMutation.variables?.id === teacher.id}
-                      onClick={() =>
-                        updateStatusMutation.mutate({
-                          id: teacher.id,
-                          active: teacher.status !== "ACTIVE",
-                        })
-                      }
-                      type="button"
-                    >
-                      {teacher.status === "ACTIVE" ? "Deactivate" : "Activate"}
-                    </Button>
+                    {canDeactivateUser(currentUserRole, teacher.role) ? (
+                      <Button
+                        size="sm"
+                        variant={teacher.status === "ACTIVE" ? "outline" : "secondary"}
+                        isLoading={updateStatusMutation.isPending && updateStatusMutation.variables?.id === teacher.id}
+                        onClick={() =>
+                          updateStatusMutation.mutate({
+                            id: teacher.id,
+                            active: teacher.status !== "ACTIVE",
+                          })
+                        }
+                        type="button"
+                      >
+                        {teacher.status === "ACTIVE" ? "Deactivate" : "Activate"}
+                      </Button>
+                    ) : null}
                   </div>
                 ),
               },
@@ -152,10 +163,10 @@ export function TeachersPage() {
         </div>
 
         <Card>
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ocean-600">Create teacher</p>
-          <h2 className="mt-3 font-display text-3xl text-ink-900">Add a new faculty profile</h2>
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ocean-600">Create staff user</p>
+          <h2 className="mt-3 font-display text-3xl text-ink-900">Add a new staff profile</h2>
           <p className="mt-2 text-sm leading-6 text-ink-500">
-            Generate a teacher profile with a temporary password and set their access state immediately.
+            Generate a staff profile with a temporary password and set their access state immediately.
           </p>
 
           <form className="mt-6 space-y-4" onSubmit={onSubmit}>
@@ -176,10 +187,24 @@ export function TeachersPage() {
             <FormField
               label="Temporary password"
               required
-              description="Login details will be emailed to the teacher after account creation."
+              description="Login details will be emailed to the user after account creation."
               error={form.formState.errors.password?.message}
             >
               <Input type="password" placeholder="Create a secure password" {...form.register("password")} />
+            </FormField>
+            <FormField
+              label="Role"
+              required
+              description={canCreateManagerUsers ? "Institute admins can create teacher or manager users." : undefined}
+              error={form.formState.errors.role?.message}
+            >
+              <Select {...form.register("role")}>
+                {creatableRoles.map((role) => (
+                  <option key={role} value={role}>
+                    {formatRoleLabel(role)}
+                  </option>
+                ))}
+              </Select>
             </FormField>
             <FormField label="Status" required error={form.formState.errors.status?.message}>
               <Select {...form.register("status")}>
@@ -194,11 +219,31 @@ export function TeachersPage() {
               size="lg"
               type="submit"
             >
-              Create teacher
+              Create user
             </Button>
           </form>
         </Card>
       </section>
     </div>
   );
+}
+
+function formatRoleLabel(role: string) {
+  if (role === "INSTITUTE_ADMIN") {
+    return "Institute Admin";
+  }
+
+  if (role === "SUPER_ADMIN") {
+    return "Super Admin";
+  }
+
+  if (role === "MANAGER") {
+    return "Manager";
+  }
+
+  if (role === "TEACHER") {
+    return "Teacher";
+  }
+
+  return "Student";
 }

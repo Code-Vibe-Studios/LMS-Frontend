@@ -1,4 +1,4 @@
-export type UserRole = "SUPER_ADMIN" | "INSTITUTE_ADMIN" | "TEACHER" | "STUDENT";
+export type UserRole = "SUPER_ADMIN" | "INSTITUTE_ADMIN" | "MANAGER" | "TEACHER" | "STUDENT";
 export type AuthStatus = "ACTIVE" | "INACTIVE";
 
 export interface AuthUser {

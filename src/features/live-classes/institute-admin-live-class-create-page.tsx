@@ -21,7 +21,7 @@ export function InstituteAdminLiveClassCreatePage() {
     <div className="space-y-6">
       <PageHeader
         description="Choose a batch, select one of its assigned teachers, and schedule a live class."
-        eyebrow="Institute admin"
+        eyebrow="Institute operations"
         title="Schedule live class"
       />
 
